@@ -61,7 +61,7 @@ SubTrack/
 
 Python packages also contain `__init__.py` files. The frontend also contains `index.html`, `package-lock.json`, TypeScript configuration, a stylesheet and an icon.
 
-## Group 1 – Prerequisites and feature branch
+## Group 1 – Prerequisites and feature branch ✅
 
 **Result:** The tools are ready and Phase 1 has its own branch.
 
@@ -71,7 +71,7 @@ Python packages also contain `__init__.py` files. The frontend also contains `in
 
 **Files:** no new files.
 
-## Group 2 – Configuration and secret protection
+## Group 2 – Configuration and secret protection ✅
 
 **Result:** Secrets are ignored by Git before any real `.env` file exists.
 
