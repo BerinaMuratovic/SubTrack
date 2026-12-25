@@ -1,6 +1,6 @@
 # Phase 1 – Project Foundation: Validation
 
-**Status:** Not executed
+**Status:** In progress
 
 Phase 1 is ready for review only when every check below passes. These commands work only after the corresponding group in `plan.md` has been implemented.
 
@@ -118,7 +118,7 @@ Keep the backend running and use a second terminal in the repository root.
 curl.exe -i http://127.0.0.1:8000/health
 ```
 
-- [ ] The status is `200 OK` and the body contains `"status":"ok"` and `"database":"ok"`.
+- [x] The status is `200 OK` and the body contains `"status":"ok"` and `"database":"ok"`.
 
 ### Database unavailable
 
@@ -127,15 +127,15 @@ docker compose stop db
 curl.exe -s -w "\nHTTP %{http_code} in %{time_total} seconds\n" http://127.0.0.1:8000/health
 ```
 
-- [ ] The status is `503` and the body contains `"status":"error"` and `"database":"unavailable"`.
-- [ ] The response takes less than 5 seconds.
-- [ ] Neither the response nor the backend log contains the password or a connection string.
+- [x] The status is `503` and the body contains `"status":"error"` and `"database":"unavailable"`.
+- [x] The response takes less than 5 seconds.
+- [x] Neither the response nor the backend log contains the password or a connection string.
 
 ### Backend startup without the database
 
 With the database still stopped, restart the backend and repeat the previous `curl.exe` command.
 
-- [ ] The backend starts, and `/health` returns `503`.
+- [x] The backend starts, and `/health` returns `503`.
 
 ### Recovery
 
@@ -146,7 +146,7 @@ docker compose up -d --wait
 curl.exe -i http://127.0.0.1:8000/health
 ```
 
-- [ ] The status is `200 OK` again.
+- [x] The status is `200 OK` again.
 
 ## V6 – Automated backend tests
 
@@ -249,7 +249,7 @@ Completed during Group 10 with the actual results.
 | V2 | Not executed | | |
 | V3 | Not executed | | |
 | V4 | Not executed | | |
-| V5 | Not executed | | |
+| V5 | Passed | 2026-12-25 | Tested with real PostgreSQL 17: `200` when running, `503` in about 2 seconds when stopped, and `200` again after recovery without a backend restart. The backend also started while the database was stopped. No password or connection string appeared in the responses or the log. |
 | V6 | Not executed | | |
 | V7 | Not executed | | |
 | V8 | Not executed | | |

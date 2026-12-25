@@ -123,7 +123,7 @@ Python packages also contain `__init__.py` files. The frontend also contains `in
 
 **Checks:** V4, and the configuration tests in V6
 
-## Group 5 – Database connection and health endpoint
+## Group 5 – Database connection and health endpoint ✅
 
 **Result:** `GET /health` reports the current state of the backend and database.
 
