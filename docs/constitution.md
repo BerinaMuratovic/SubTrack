@@ -10,10 +10,14 @@ Development must follow a spec-driven approach, with the human developer respons
 
 The project will use the following technologies:
 
-- Frontend: React
+- Frontend: React with TypeScript, built with Vite
 - Backend: Python with FastAPI
 - Database: PostgreSQL
+- Database access: SQLAlchemy (synchronous)
 - Database migrations: Alembic
+- Local database environment: Docker Compose
+- Backend testing: pytest
+- Package management: pip with venv (backend) and npm (frontend)
 - Automation: n8n
 - AI integration: MCP and RAG
 - Infrastructure: Terraform
