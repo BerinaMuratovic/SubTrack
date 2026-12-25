@@ -1,0 +1,24 @@
+# Local development database. Values come from the .env file in this folder.
+services:
+  db:
+    image: postgres:17
+    environment:
+      # Used only when the database is first created.
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+    ports:
+      # 127.0.0.1 makes the database reachable only from this computer.
+      - "127.0.0.1:${POSTGRES_PORT:?Set POSTGRES_PORT in .env}:5432"
+    volumes:
+      # Keeps the data when the container is stopped or recreated.
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # $$ passes a literal $ so that the container reads its own variables.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:

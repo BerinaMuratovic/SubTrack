@@ -94,7 +94,7 @@ Python packages also contain `__init__.py` files. The frontend also contains `in
 
 **Checks:** V2
 
-## Group 3 – PostgreSQL
+## Group 3 – PostgreSQL ✅
 
 **Result:** A local PostgreSQL 17 database starts with one command.
 

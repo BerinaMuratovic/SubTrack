@@ -77,19 +77,18 @@ docker compose exec db psql -U subtrack -d subtrack -c "\dt"
 
 ### Persistence
 
-This check creates a temporary table and removes it afterwards.
+PostgreSQL gives each database installation a unique identifier when it is first created. If the identifier is the same after the container is recreated, the stored data was kept.
 
 ```powershell
-docker compose exec db psql -U subtrack -d subtrack -c "CREATE TABLE persistence_check (id int);"
+docker compose exec db psql -U subtrack -d subtrack -Atc "SELECT system_identifier FROM pg_control_system();"
 docker compose down
 docker compose up -d --wait
-docker compose exec db psql -U subtrack -d subtrack -c "\dt"
-docker compose exec db psql -U subtrack -d subtrack -c "DROP TABLE persistence_check;"
+docker compose exec db psql -U subtrack -d subtrack -Atc "SELECT system_identifier FROM pg_control_system();"
 ```
 
 **Expected:**
 
-- [ ] `persistence_check` is still listed after the restart and is then removed.
+- [ ] Both identifier commands print the same number.
 
 Do not add `-v` to `docker compose down`, because that deletes the stored data.
 
