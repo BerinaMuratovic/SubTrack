@@ -148,6 +148,19 @@ curl.exe -i http://127.0.0.1:8000/health
 
 - [x] The status is `200 OK` again.
 
+### Frozen database
+
+A frozen database keeps its connections open but stops answering. The automated tests simulate this with a fake PostgreSQL server, so the real database keeps running.
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest -v tests/test_database.py
+```
+
+- [x] `/health` returns `503` in less than 5 seconds, also for simultaneous requests.
+- [x] Frozen connections are discarded, and no connection remains in use.
+- [x] `/health` returns `200 OK` once the database answers again, without a backend restart.
+
 ## V6 – Automated backend tests
 
 ```powershell
@@ -166,6 +179,7 @@ Run the tests once with the database running and once after `docker compose stop
   - No password in the response or the log.
   - A missing variable named in the configuration error, without revealing other values.
   - Allowed and disallowed frontend origins.
+  - Time limits with a frozen or slow database, a fully used pool and recovery.
 
 Start the database again afterwards with `docker compose up -d --wait`.
 
@@ -249,8 +263,8 @@ Completed during Group 10 with the actual results.
 | V2 | Not executed | | |
 | V3 | Not executed | | |
 | V4 | Not executed | | |
-| V5 | Passed | 2026-12-25 | Tested with real PostgreSQL 17: `200` when running, `503` in about 2 seconds when stopped, and `200` again after recovery without a backend restart. The backend also started while the database was stopped. No password or connection string appeared in the responses or the log. |
-| V6 | Passed | 2026-12-25 | 23 tests passed with PostgreSQL running and again with it stopped (15 configuration, 8 health). None failed or were skipped. |
+| V5 | Passed | 2026-12-25 | Tested with real PostgreSQL 17: `200` when running, `503` in about 2 seconds when stopped, and `200` again after recovery without a backend restart. The backend also started while the database was stopped. No password or connection string appeared in the responses or the log. After the time limits were added, a frozen database was simulated with a relay in front of the real PostgreSQL: `/health` returned `503` in at most 4.1 seconds with up to 100 simultaneous requests, no connection remained in use, and it returned `200` when the database answered again. |
+| V6 | Passed | 2026-12-25 | The original 23 tests passed with PostgreSQL running and again with it stopped (15 configuration, 8 health). After the time limits were added, all 33 tests (10 new database tests) passed both with PostgreSQL running and with it stopped. A check of all connections opened by the tests confirmed that none went to the real database. None failed or were skipped. PostgreSQL was then restarted and became healthy, and the backend that was already running returned `200 OK` from `/health`. |
 | V7 | Passed | 2026-12-25 | `npm ci` finished without errors, Node.js version warnings or known vulnerabilities. The production build finished without TypeScript errors. Microsoft Edge showed the SubTrack page without sample content or console errors. Vite stopped with an error when another program used port 5173. The SHA-256 fingerprints of `frontend/.env` and `frontend/.env.example` were the same before and after the setup. |
 | V8 | Passed | 2026-12-25 | Tested in Microsoft Edge with the real backend and PostgreSQL. The page showed the expected message with everything running, with the database stopped (after about 2 seconds) and with the backend stopped, and it recovered after the database was started again. With a temporary fake backend, unexpected replies and a missing reply (10-second limit) showed the backend as unavailable. The configured origin was allowed and an unknown origin was not. |
 | V9 | Passed | 2026-12-25 | Verified manually by the human developer. PostgreSQL started and became healthy with `docker compose up -d --wait`. FastAPI started on `http://127.0.0.1:8000` and React/Vite on `http://localhost:5173`. The browser displayed the successful backend and database status. `http://127.0.0.1:8000/health` returned `{"status":"ok","database":"ok"}`. |

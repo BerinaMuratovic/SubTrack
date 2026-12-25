@@ -47,7 +47,9 @@ SubTrack/
 │   │   └── services/health.py   checks the database
 │   └── tests/
 │       ├── conftest.py
+│       ├── fake_postgres.py     stands in for PostgreSQL
 │       ├── test_config.py
+│       ├── test_database.py
 │       └── test_health.py
 └── frontend/
     ├── .env.example
@@ -128,13 +130,24 @@ Python packages also contain `__init__.py` files. The frontend also contains `in
 **Result:** `GET /health` reports the current state of the backend and database.
 
 1. Create `database.py` with a synchronous SQLAlchemy engine. It connects only when needed, so the backend can start without the database.
-2. Set a 3-second connection timeout to meet the 5-second limit, and enable a connection check so that the backend recovers after a database restart.
-3. Create `services/health.py`, which runs `SELECT 1` and returns whether it succeeded. On failure, it logs only the error type.
+2. Enable a connection check so that the backend recovers after a database restart, and set these limits to meet the 5-second limit (R19):
+
+   | Limit | Value | Applies to |
+   |---|---|---|
+   | Whole health check | 4 seconds | Health check only |
+   | One answer from the database | 1 second | Health check only |
+   | Opening a connection | 2 seconds | Entire engine |
+   | Waiting for a free pool connection | 0.5 seconds | Entire engine |
+
+   A connection that does not answer in time is closed, and SQLAlchemy discards it.
+3. Create `services/health.py`, which runs `SELECT 1` within the time limit and returns whether it succeeded. On failure, it logs only the error type.
 4. Create `routes/health.py`, which converts the result into the `200` or `503` response, and register it in `main.py`.
 
 **Files created:** `backend/app/database.py`, `backend/app/services/__init__.py`, `backend/app/services/health.py`, `backend/app/routes/__init__.py`, `backend/app/routes/health.py`
 
 **Files modified:** `backend/app/main.py`
+
+**To reconsider in Phase 2:** The 0.5-second pool limit applies to every use of the engine, not just `/health`. When all connections are in use, a normal application query would fail after 0.5 seconds. Phase 2 must choose a suitable value or a separate engine when it introduces application queries.
 
 **Checks:** V5
 
@@ -146,8 +159,9 @@ Python packages also contain `__init__.py` files. The frontend also contains `in
 2. Test the database check itself with a mocked engine, for both success and failure.
 3. Test that neither the response nor the log contains the password when the connection fails.
 4. Test that a configured frontend origin is allowed and an unknown origin is not.
+5. Test the time limits with real connections to a small fake PostgreSQL server: a frozen connection, recovery, simultaneous requests, a fully used pool and a slow first start.
 
-**Files created:** `backend/tests/test_health.py`
+**Files created:** `backend/tests/test_health.py`, `backend/tests/fake_postgres.py`, `backend/tests/test_database.py`
 
 **Files modified:** `backend/tests/conftest.py`
 
