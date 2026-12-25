@@ -159,8 +159,8 @@ Run the tests once with the database running and once after `docker compose stop
 
 **Expected:**
 
-- [ ] All tests pass in both runs, with no skipped tests.
-- [ ] The tests cover:
+- [x] All tests pass in both runs, with no skipped tests.
+- [x] The tests cover:
   - `/health` with the database available and unavailable.
   - The database check with a successful and a failed connection.
   - No password in the response or the log.
@@ -250,7 +250,7 @@ Completed during Group 10 with the actual results.
 | V3 | Not executed | | |
 | V4 | Not executed | | |
 | V5 | Passed | 2026-12-25 | Tested with real PostgreSQL 17: `200` when running, `503` in about 2 seconds when stopped, and `200` again after recovery without a backend restart. The backend also started while the database was stopped. No password or connection string appeared in the responses or the log. |
-| V6 | Not executed | | |
+| V6 | Passed | 2026-12-25 | 23 tests passed with PostgreSQL running and again with it stopped (15 configuration, 8 health). None failed or were skipped. |
 | V7 | Not executed | | |
 | V8 | Not executed | | |
 | V9 | Not executed | | |

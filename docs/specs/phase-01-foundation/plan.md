@@ -138,7 +138,7 @@ Python packages also contain `__init__.py` files. The frontend also contains `in
 
 **Checks:** V5
 
-## Group 6 – Backend health tests
+## Group 6 – Backend health tests ✅
 
 **Result:** Automated tests cover the health behavior without Docker.
 
