@@ -196,7 +196,7 @@ Python packages also contain `__init__.py` files. The frontend also contains `in
 
 **Checks:** V8
 
-## Group 9 – README
+## Group 9 – README ✅
 
 **Result:** A new developer can run the project using only the README.
 

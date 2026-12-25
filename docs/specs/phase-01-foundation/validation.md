@@ -39,7 +39,7 @@ Copy-Item .env.example .env
 Copy-Item frontend/.env.example frontend/.env
 ```
 
-Set your own `POSTGRES_PASSWORD` in `.env`, using only letters and digits. Then run:
+Set a strong, unique `POSTGRES_PASSWORD` in `.env`, as described in the README. Then run:
 
 ```powershell
 git check-ignore .env frontend/.env
@@ -253,5 +253,5 @@ Completed during Group 10 with the actual results.
 | V6 | Passed | 2026-12-25 | 23 tests passed with PostgreSQL running and again with it stopped (15 configuration, 8 health). None failed or were skipped. |
 | V7 | Passed | 2026-12-25 | `npm ci` finished without errors, Node.js version warnings or known vulnerabilities. The production build finished without TypeScript errors. Microsoft Edge showed the SubTrack page without sample content or console errors. Vite stopped with an error when another program used port 5173. The SHA-256 fingerprints of `frontend/.env` and `frontend/.env.example` were the same before and after the setup. |
 | V8 | Passed | 2026-12-25 | Tested in Microsoft Edge with the real backend and PostgreSQL. The page showed the expected message with everything running, with the database stopped (after about 2 seconds) and with the backend stopped, and it recovered after the database was started again. With a temporary fake backend, unexpected replies and a missing reply (10-second limit) showed the backend as unavailable. The configured origin was allowed and an unknown origin was not. |
-| V9 | Not executed | | |
+| V9 | Passed | 2026-12-25 | Verified manually by the human developer. PostgreSQL started and became healthy with `docker compose up -d --wait`. FastAPI started on `http://127.0.0.1:8000` and React/Vite on `http://localhost:5173`. The browser displayed the successful backend and database status. `http://127.0.0.1:8000/health` returned `{"status":"ok","database":"ok"}`. |
 | V10 | Not executed | | |
