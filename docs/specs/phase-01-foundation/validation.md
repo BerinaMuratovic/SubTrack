@@ -1,0 +1,258 @@
+# Phase 1 – Project Foundation: Validation
+
+**Status:** Not executed
+
+Phase 1 is ready for review only when every check below passes. These commands work only after the corresponding group in `plan.md` has been implemented.
+
+## Notes for Windows PowerShell
+
+- Run commands from the repository root unless a check says otherwise.
+- Use `npm.cmd` instead of `npm`. PowerShell's default security setting can block the `npm` script.
+- Call Python through `.\.venv\Scripts\python.exe`. The virtual environment then does not need to be activated, which the same setting can also block.
+- Use `curl.exe` instead of `curl`. In Windows PowerShell, `curl` is a different command.
+- The database commands assume the example user and database name `subtrack`. Adjust them if your `.env` differs.
+- The backend and frontend each keep running in their own terminal. Stop them with `Ctrl+C`.
+
+## V1 – Prerequisites
+
+```powershell
+py -3.14 --version
+node --version
+npm.cmd --version
+docker --version
+docker compose version
+docker info --format '{{.ServerVersion}}'
+```
+
+**Expected:**
+
+- [ ] Python reports `3.14.11` and Node.js reports `v26.15.1`.
+- [ ] npm, Docker and Docker Compose each report a version.
+- [ ] The last command prints a version, which confirms that Docker is running.
+
+## V2 – Configuration and secrets
+
+Create the environment files. Skip a file that already exists, because copying would overwrite it.
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item frontend/.env.example frontend/.env
+```
+
+Set your own `POSTGRES_PASSWORD` in `.env`, using only letters and digits. Then run:
+
+```powershell
+git check-ignore .env frontend/.env
+git check-ignore .env.example frontend/.env.example
+git ls-files
+```
+
+**Expected:**
+
+- [ ] The first command prints both `.env` paths, so both files are ignored.
+- [ ] The second command prints nothing, so the example files can be committed.
+- [ ] The file list contains no real `.env` file, `.venv`, `node_modules` or `dist`.
+- [ ] The example files contain only placeholder values.
+
+## V3 – Database
+
+### Startup and version
+
+```powershell
+docker compose config --quiet
+docker compose up -d --wait
+docker compose ps
+docker compose port db 5432
+docker compose exec db psql -U subtrack -d subtrack -c "SELECT version();"
+docker compose exec db psql -U subtrack -d subtrack -c "\dt"
+```
+
+**Expected:**
+
+- [ ] The first command reports no errors.
+- [ ] The `db` service is shown as `healthy`.
+- [ ] The port is published on `127.0.0.1`, not `0.0.0.0`.
+- [ ] The version starts with `PostgreSQL 17`.
+- [ ] `\dt` finds no tables.
+
+### Persistence
+
+This check creates a temporary table and removes it afterwards.
+
+```powershell
+docker compose exec db psql -U subtrack -d subtrack -c "CREATE TABLE persistence_check (id int);"
+docker compose down
+docker compose up -d --wait
+docker compose exec db psql -U subtrack -d subtrack -c "\dt"
+docker compose exec db psql -U subtrack -d subtrack -c "DROP TABLE persistence_check;"
+```
+
+**Expected:**
+
+- [ ] `persistence_check` is still listed after the restart and is then removed.
+
+Do not add `-v` to `docker compose down`, because that deletes the stored data.
+
+## V4 – Backend installation and startup
+
+```powershell
+cd backend
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --reload
+```
+
+**Expected:**
+
+- [ ] Installation finishes without errors, and `pip check` reports no broken requirements.
+- [ ] The server reports that it is running on `http://127.0.0.1:8000`.
+- [ ] `http://127.0.0.1:8000/docs` opens in a browser and lists `GET /health`.
+
+## V5 – Health endpoint
+
+Keep the backend running and use a second terminal in the repository root.
+
+### Database available
+
+```powershell
+curl.exe -i http://127.0.0.1:8000/health
+```
+
+- [ ] The status is `200 OK` and the body contains `"status":"ok"` and `"database":"ok"`.
+
+### Database unavailable
+
+```powershell
+docker compose stop db
+curl.exe -s -w "\nHTTP %{http_code} in %{time_total} seconds\n" http://127.0.0.1:8000/health
+```
+
+- [ ] The status is `503` and the body contains `"status":"error"` and `"database":"unavailable"`.
+- [ ] The response takes less than 5 seconds.
+- [ ] Neither the response nor the backend log contains the password or a connection string.
+
+### Backend startup without the database
+
+With the database still stopped, restart the backend and repeat the previous `curl.exe` command.
+
+- [ ] The backend starts, and `/health` returns `503`.
+
+### Recovery
+
+Do not restart the backend.
+
+```powershell
+docker compose up -d --wait
+curl.exe -i http://127.0.0.1:8000/health
+```
+
+- [ ] The status is `200 OK` again.
+
+## V6 – Automated backend tests
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+Run the tests once with the database running and once after `docker compose stop db`.
+
+**Expected:**
+
+- [ ] All tests pass in both runs, with no skipped tests.
+- [ ] The tests cover:
+  - `/health` with the database available and unavailable.
+  - The database check with a successful and a failed connection.
+  - No password in the response or the log.
+  - A missing variable named in the configuration error, without revealing other values.
+  - Allowed and disallowed frontend origins.
+
+Start the database again afterwards with `docker compose up -d --wait`.
+
+## V7 – Frontend
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run build
+npm.cmd run dev
+```
+
+**Expected:**
+
+- [ ] Installation finishes without errors or warnings about unsupported Node.js versions.
+- [ ] The build finishes without TypeScript errors.
+- [ ] `http://localhost:5173` shows the SubTrack page without Vite sample content.
+- [ ] The browser console (`F12`) shows no errors.
+
+## V8 – Frontend and backend communication
+
+Use `http://localhost:5173`, because `http://127.0.0.1:5173` counts as a different origin. Reload the page after each change.
+
+| Situation | How to create it | Expected page |
+|---|---|---|
+| Everything running | Start all three parts | Backend and database available |
+| Database stopped | `docker compose stop db` | Backend available, database unavailable |
+| Backend stopped | `Ctrl+C` in the backend terminal | Clear message that the backend cannot be reached |
+
+- [ ] All three situations show the expected result.
+
+Start the backend and database again, then check the allowed origins:
+
+```powershell
+curl.exe -i -H "Origin: http://localhost:5173" http://127.0.0.1:8000/health
+curl.exe -i -H "Origin: http://example.com" http://127.0.0.1:8000/health
+```
+
+- [ ] The first response contains `access-control-allow-origin: http://localhost:5173`.
+- [ ] The second response does not contain `access-control-allow-origin`.
+
+## V9 – README
+
+- [ ] The human developer can set up, start and test the project using only the README.
+- [ ] The README contains the content listed in R31.
+
+## V10 – Scope and final review
+
+```powershell
+git status
+git diff main --stat
+```
+
+- [ ] Only files belonging to Phase 1 have changed.
+- [ ] There are no application tables, migrations, authentication or subscription features.
+- [ ] Configuration, database access, health-check logic and routes are in separate modules.
+- [ ] Completed groups in `plan.md` are marked with ✅.
+- [ ] The human developer has reviewed and understood the changes.
+
+## Requirements coverage
+
+| Requirements | Checks |
+|---|---|
+| R1 to R3 (structure) | V4, V7, V10 |
+| R4 to R7 (frontend) | V7 |
+| R8 to R9 (backend) | V4 |
+| R10 to R15 (database) | V3, V5, V10 |
+| R16 to R21 (health check) | V5, V6 |
+| R22 to R26 (configuration) | V2, V6, V10 |
+| R27 to R29 (tests) | V6 |
+| R30 to R33 (README) | V9 |
+| R34 to R36 (communication) | V8 |
+
+## Results
+
+Completed during Group 10 with the actual results.
+
+| Check | Result | Date | Notes |
+|---|---|---|---|
+| V1 | Not executed | | |
+| V2 | Not executed | | |
+| V3 | Not executed | | |
+| V4 | Not executed | | |
+| V5 | Not executed | | |
+| V6 | Not executed | | |
+| V7 | Not executed | | |
+| V8 | Not executed | | |
+| V9 | Not executed | | |
+| V10 | Not executed | | |
