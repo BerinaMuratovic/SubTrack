@@ -16,7 +16,7 @@ Direct dependencies are pinned to exact versions so that every installation give
 | `psycopg[binary]` | 3.3.11 | PostgreSQL driver |
 | `pydantic-settings` | 2.16.4 | Reads and validates environment variables |
 | `pytest` | 9.2.0 | Runs the tests |
-| `httpx2` | 2.18.2 | Required by FastAPI's test client |
+| `httpx2` | 2.18.2 | Preferred by FastAPI's test client |
 
 | Frontend package | Version | Purpose |
 |---|---|---|
@@ -108,7 +108,7 @@ Python packages also contain `__init__.py` files. The frontend also contains `in
 
 **Checks:** V3
 
-## Group 4 – Backend skeleton and configuration
+## Group 4 – Backend skeleton and configuration ✅
 
 **Result:** FastAPI starts and reads validated settings.
 
