@@ -222,7 +222,7 @@ Python packages also contain `__init__.py` files. The frontend also contains `in
 
 **Checks:** V9
 
-## Group 10 – Final validation and handover
+## Group 10 – Final validation and handover ✅
 
 **Result:** Phase 1 is ready for human review.
 

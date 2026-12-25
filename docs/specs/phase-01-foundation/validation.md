@@ -1,6 +1,6 @@
 # Phase 1 – Project Foundation: Validation
 
-**Status:** In progress
+**Status:** Passed on 2026-12-25
 
 Phase 1 is ready for review only when every check below passes. These commands work only after the corresponding group in `plan.md` has been implemented.
 
@@ -26,9 +26,9 @@ docker info --format '{{.ServerVersion}}'
 
 **Expected:**
 
-- [ ] Python reports `3.14.11` and Node.js reports `v26.15.1`.
-- [ ] npm, Docker and Docker Compose each report a version.
-- [ ] The last command prints a version, which confirms that Docker is running.
+- [x] Python reports `3.14.11` and Node.js reports `v26.15.1`.
+- [x] npm, Docker and Docker Compose each report a version.
+- [x] The last command prints a version, which confirms that Docker is running.
 
 ## V2 – Configuration and secrets
 
@@ -49,10 +49,10 @@ git ls-files
 
 **Expected:**
 
-- [ ] The first command prints both `.env` paths, so both files are ignored.
-- [ ] The second command prints nothing, so the example files can be committed.
-- [ ] The file list contains no real `.env` file, `.venv`, `node_modules` or `dist`.
-- [ ] The example files contain only placeholder values.
+- [x] The first command prints both `.env` paths, so both files are ignored.
+- [x] The second command prints nothing, so the example files can be committed.
+- [x] The file list contains no real `.env` file, `.venv`, `node_modules` or `dist`.
+- [x] The example files contain only placeholder values.
 
 ## V3 – Database
 
@@ -69,11 +69,11 @@ docker compose exec db psql -U subtrack -d subtrack -c "\dt"
 
 **Expected:**
 
-- [ ] The first command reports no errors.
-- [ ] The `db` service is shown as `healthy`.
-- [ ] The port is published on `127.0.0.1`, not `0.0.0.0`.
-- [ ] The version starts with `PostgreSQL 17`.
-- [ ] `\dt` finds no tables.
+- [x] The first command reports no errors.
+- [x] The `db` service is shown as `healthy`.
+- [x] The port is published on `127.0.0.1`, not `0.0.0.0`.
+- [x] The version starts with `PostgreSQL 17`.
+- [x] `\dt` finds no tables.
 
 ### Persistence
 
@@ -88,7 +88,7 @@ docker compose exec db psql -U subtrack -d subtrack -Atc "SELECT system_identifi
 
 **Expected:**
 
-- [ ] Both identifier commands print the same number.
+- [x] Both identifier commands print the same number.
 
 Do not add `-v` to `docker compose down`, because that deletes the stored data.
 
@@ -104,9 +104,9 @@ py -3.14 -m venv .venv
 
 **Expected:**
 
-- [ ] Installation finishes without errors, and `pip check` reports no broken requirements.
-- [ ] The server reports that it is running on `http://127.0.0.1:8000`.
-- [ ] `http://127.0.0.1:8000/docs` opens in a browser and lists `GET /health`.
+- [x] Installation finishes without errors, and `pip check` reports no broken requirements.
+- [x] The server reports that it is running on `http://127.0.0.1:8000`.
+- [x] `http://127.0.0.1:8000/docs` opens in a browser and lists `GET /health`.
 
 ## V5 – Health endpoint
 
@@ -223,8 +223,8 @@ curl.exe -i -H "Origin: http://example.com" http://127.0.0.1:8000/health
 
 ## V9 – README
 
-- [ ] The human developer can set up, start and test the project using only the README.
-- [ ] The README contains the content listed in R31.
+- [x] The human developer can set up, start and test the project using only the README.
+- [x] The README contains the content listed in R31.
 
 ## V10 – Scope and final review
 
@@ -233,11 +233,11 @@ git status
 git diff main --stat
 ```
 
-- [ ] Only files belonging to Phase 1 have changed.
-- [ ] There are no application tables, migrations, authentication or subscription features.
-- [ ] Configuration, database access, health-check logic and routes are in separate modules.
-- [ ] Completed groups in `plan.md` are marked with ✅.
-- [ ] The human developer has reviewed and understood the changes.
+- [x] Only files belonging to Phase 1 have changed.
+- [x] There are no application tables, migrations, authentication or subscription features.
+- [x] Configuration, database access, health-check logic and routes are in separate modules.
+- [x] Completed groups in `plan.md` are marked with ✅.
+- [x] The human developer has reviewed and understood the changes.
 
 ## Requirements coverage
 
@@ -253,19 +253,21 @@ git diff main --stat
 | R30 to R33 (README) | V9 |
 | R34 to R36 (communication) | V8 |
 
+All 36 requirements are recorded as satisfied through the documented automated and manual validation evidence. The automated tests do not prove each requirement individually.
+
 ## Results
 
 Completed during Group 10 with the actual results.
 
 | Check | Result | Date | Notes |
 |---|---|---|---|
-| V1 | Not executed | | |
-| V2 | Not executed | | |
-| V3 | Not executed | | |
-| V4 | Not executed | | |
+| V1 | Passed | 2026-12-25 | Python 3.14.11, Node.js v26.15.1, npm 11.21.3, Docker 29.10.2 and Docker Compose v5.8.1. Docker was running and reported server version 29.10.2. |
+| V2 | Passed | 2026-12-25 | Both real `.env` files already existed, so the copy step was skipped. Git ignores both of them and neither example file. The list of tracked files contains no real `.env` file, `.venv`, `node_modules` or `dist`. The example files contain only placeholder values, including `POSTGRES_PASSWORD=change-me`. |
+| V3 | Passed | 2026-12-25 | The Compose file was valid and the `db` service was healthy. The port was published on `127.0.0.1:5432`. The version was PostgreSQL 17.12, and `\dt` found no tables. After `docker compose down` and `docker compose up -d --wait`, the container was new and the identifier was still `7723281012839628838`, so the data was kept. |
+| V4 | Passed | 2026-12-25 | The commands were run on the existing `.venv`, which already contained all pinned packages, so this was not a fresh installation. `pip install` finished without errors, and `pip check` reported no broken requirements. The server reported that it was running on `http://127.0.0.1:8000`. Microsoft Edge opened `/docs`, which listed `GET /health`. |
 | V5 | Passed | 2026-12-25 | Tested with real PostgreSQL 17: `200` when running, `503` in about 2 seconds when stopped, and `200` again after recovery without a backend restart. The backend also started while the database was stopped. No password or connection string appeared in the responses or the log. After the time limits were added, a frozen database was simulated with a relay in front of the real PostgreSQL: `/health` returned `503` in at most 4.1 seconds with up to 100 simultaneous requests, no connection remained in use, and it returned `200` when the database answered again. |
 | V6 | Passed | 2026-12-25 | The original 23 tests passed with PostgreSQL running and again with it stopped (15 configuration, 8 health). After the time limits were added, all 33 tests (10 new database tests) passed both with PostgreSQL running and with it stopped. A check of all connections opened by the tests confirmed that none went to the real database. None failed or were skipped. PostgreSQL was then restarted and became healthy, and the backend that was already running returned `200 OK` from `/health`. |
 | V7 | Passed | 2026-12-25 | `npm ci` finished without errors, Node.js version warnings or known vulnerabilities. The production build finished without TypeScript errors. Microsoft Edge showed the SubTrack page without sample content or console errors. Vite stopped with an error when another program used port 5173. The SHA-256 fingerprints of `frontend/.env` and `frontend/.env.example` were the same before and after the setup. |
 | V8 | Passed | 2026-12-25 | Tested in Microsoft Edge with the real backend and PostgreSQL. The page showed the expected message with everything running, with the database stopped (after about 2 seconds) and with the backend stopped, and it recovered after the database was started again. With a temporary fake backend, unexpected replies and a missing reply (10-second limit) showed the backend as unavailable. The configured origin was allowed and an unknown origin was not. |
-| V9 | Passed | 2026-12-25 | Verified manually by the human developer. PostgreSQL started and became healthy with `docker compose up -d --wait`. FastAPI started on `http://127.0.0.1:8000` and React/Vite on `http://localhost:5173`. The browser displayed the successful backend and database status. `http://127.0.0.1:8000/health` returned `{"status":"ok","database":"ok"}`. |
-| V10 | Not executed | | |
+| V9 | Passed | 2026-12-25 | Verified manually by the human developer, who followed the README setup instructions. PostgreSQL started and became healthy with `docker compose up -d --wait`. FastAPI started on `http://127.0.0.1:8000` and React/Vite on `http://localhost:5173`. The browser displayed the message that the backend and database are available. `http://127.0.0.1:8000/health` returned `200 OK` with `{"status":"ok","database":"ok"}`. All 33 backend tests passed with `.\.venv\Scripts\python.exe -m pytest`, run from the `backend` directory. |
+| V10 | Passed | 2026-12-25 | The 38 files that differ from `main` all belong to Phase 1. The database has no application tables, `GET /health` is the only application endpoint, and a search of the code found no migrations, authentication or subscription features. Configuration, database access, health-check logic and routes are in separate modules. All ten groups in `plan.md` are marked with ✅. The human developer confirmed that they personally reviewed the Phase 1 changes and understand their overall purpose and how the main components fit together. |
