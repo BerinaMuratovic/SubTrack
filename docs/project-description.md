@@ -70,9 +70,10 @@ The initial workflow will focus on checking upcoming subscription renewals and s
 
 ## 6. Technology Stack
 
-- **Frontend:** React
+- **Frontend:** React with TypeScript, built with Vite
 - **Backend:** Python with FastAPI
-- **Database:** PostgreSQL
+- **Database:** PostgreSQL, accessed through SQLAlchemy with Alembic migrations
+- **Local database environment:** Docker Compose
 - **Automation:** n8n
 - **AI integration:** MCP and RAG
 - **Infrastructure:** Terraform

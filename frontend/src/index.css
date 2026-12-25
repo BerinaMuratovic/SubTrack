@@ -1,0 +1,39 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #1f2937;
+  background: #f9fafb;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 4rem 1.5rem;
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+}
+
+.status {
+  margin-top: 2rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid;
+  background: #ffffff;
+}
+
+.checking {
+  color: #4b5563;
+}
+
+.available {
+  color: #166534;
+}
+
+.database-unavailable {
+  color: #92400e;
+}
+
+.backend-unavailable {
+  color: #991b1b;
+}

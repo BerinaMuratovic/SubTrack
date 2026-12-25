@@ -13,19 +13,22 @@ A phase is considered complete only after its functionality has been implemented
 **Goal:** Establish the initial project structure and development environment.
 
 Planned work:
-- Set up the React frontend.
+- Set up the React frontend with TypeScript and Vite.
 - Set up the FastAPI backend.
+- Set up a local PostgreSQL database using Docker Compose.
+- Connect the backend to PostgreSQL and verify the connection.
 - Establish communication between frontend and backend.
 - Configure environment variables and example environment files.
 - Establish the initial Git workflow.
-- Add a basic health-check endpoint.
+- Add a basic health-check endpoint covering the backend and the database.
 - Configure the initial testing environment.
 - Create the initial README with local setup instructions.
 
 **Completion criteria:**
 - Frontend and backend start successfully.
 - Frontend can communicate with backend.
-- Health-check endpoint works.
+- Backend can connect to the local PostgreSQL database.
+- Health-check endpoint reports backend and database availability.
 - Initial backend tests pass.
 - Project structure and setup instructions are documented.
 
