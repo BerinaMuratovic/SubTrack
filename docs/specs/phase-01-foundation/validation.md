@@ -180,10 +180,10 @@ npm.cmd run dev
 
 **Expected:**
 
-- [ ] Installation finishes without errors or warnings about unsupported Node.js versions.
-- [ ] The build finishes without TypeScript errors.
-- [ ] `http://localhost:5173` shows the SubTrack page without Vite sample content.
-- [ ] The browser console (`F12`) shows no errors.
+- [x] Installation finishes without errors or warnings about unsupported Node.js versions.
+- [x] The build finishes without TypeScript errors.
+- [x] `http://localhost:5173` shows the SubTrack page without Vite sample content.
+- [x] The browser console (`F12`) shows no errors.
 
 ## V8 – Frontend and backend communication
 
@@ -251,7 +251,7 @@ Completed during Group 10 with the actual results.
 | V4 | Not executed | | |
 | V5 | Passed | 2026-12-25 | Tested with real PostgreSQL 17: `200` when running, `503` in about 2 seconds when stopped, and `200` again after recovery without a backend restart. The backend also started while the database was stopped. No password or connection string appeared in the responses or the log. |
 | V6 | Passed | 2026-12-25 | 23 tests passed with PostgreSQL running and again with it stopped (15 configuration, 8 health). None failed or were skipped. |
-| V7 | Not executed | | |
+| V7 | Passed | 2026-12-25 | `npm ci` finished without errors, Node.js version warnings or known vulnerabilities. The production build finished without TypeScript errors. Microsoft Edge showed the SubTrack page without sample content or console errors. Vite stopped with an error when another program used port 5173. The SHA-256 fingerprints of `frontend/.env` and `frontend/.env.example` were the same before and after the setup. |
 | V8 | Not executed | | |
 | V9 | Not executed | | |
 | V10 | Not executed | | |

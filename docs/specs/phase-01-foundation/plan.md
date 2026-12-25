@@ -153,18 +153,29 @@ Python packages also contain `__init__.py` files. The frontend also contains `in
 
 **Checks:** V6
 
-## Group 7 – Frontend skeleton
+## Group 7 – Frontend skeleton ✅
 
 **Result:** A minimal SubTrack page runs and builds.
 
-1. Generate the project with Vite's official React and TypeScript template:
+1. Generate Vite's official React and TypeScript template in a temporary folder. The `frontend` folder already contains environment files, which the generator could overwrite.
 
    ```powershell
-   npm.cmd create vite@9.4.2 frontend -- --template react-ts --no-interactive
+   New-Item -ItemType Directory "$env:TEMP\subtrack-vite"
+   Push-Location "$env:TEMP\subtrack-vite"
+   npm.cmd create --yes vite@9.4.2 template -- --template react-ts --no-interactive
+   Pop-Location
    ```
 
-2. Pin the package versions listed above.
-3. Remove the sample content, the template's own README and `.gitignore`, and the Oxlint linter, which is not part of the approved stack.
+2. Copy only the needed files into `frontend`. This leaves out the sample content, the template's own README and `.gitignore`, and the Oxlint linter, which is not part of the approved stack.
+
+   ```powershell
+   $template = "$env:TEMP\subtrack-vite\template"
+   New-Item -ItemType Directory frontend\src, frontend\public
+   Copy-Item "$template\index.html", "$template\vite.config.ts", "$template\tsconfig.json", "$template\tsconfig.app.json", "$template\tsconfig.node.json" frontend
+   Copy-Item "$template\src\main.tsx" frontend\src
+   ```
+
+3. Create `package.json` with the exact package versions listed above.
 4. Create a simple page with the SubTrack name.
 5. Fix the development port at 5173. Vite then reports an error if the port is in use, instead of choosing a port the backend does not allow.
 
