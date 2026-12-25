@@ -195,7 +195,7 @@ Use `http://localhost:5173`, because `http://127.0.0.1:5173` counts as a differe
 | Database stopped | `docker compose stop db` | Backend available, database unavailable |
 | Backend stopped | `Ctrl+C` in the backend terminal | Clear message that the backend cannot be reached |
 
-- [ ] All three situations show the expected result.
+- [x] All three situations show the expected result.
 
 Start the backend and database again, then check the allowed origins:
 
@@ -204,8 +204,8 @@ curl.exe -i -H "Origin: http://localhost:5173" http://127.0.0.1:8000/health
 curl.exe -i -H "Origin: http://example.com" http://127.0.0.1:8000/health
 ```
 
-- [ ] The first response contains `access-control-allow-origin: http://localhost:5173`.
-- [ ] The second response does not contain `access-control-allow-origin`.
+- [x] The first response contains `access-control-allow-origin: http://localhost:5173`.
+- [x] The second response does not contain `access-control-allow-origin`.
 
 ## V9 – README
 
@@ -252,6 +252,6 @@ Completed during Group 10 with the actual results.
 | V5 | Passed | 2026-12-25 | Tested with real PostgreSQL 17: `200` when running, `503` in about 2 seconds when stopped, and `200` again after recovery without a backend restart. The backend also started while the database was stopped. No password or connection string appeared in the responses or the log. |
 | V6 | Passed | 2026-12-25 | 23 tests passed with PostgreSQL running and again with it stopped (15 configuration, 8 health). None failed or were skipped. |
 | V7 | Passed | 2026-12-25 | `npm ci` finished without errors, Node.js version warnings or known vulnerabilities. The production build finished without TypeScript errors. Microsoft Edge showed the SubTrack page without sample content or console errors. Vite stopped with an error when another program used port 5173. The SHA-256 fingerprints of `frontend/.env` and `frontend/.env.example` were the same before and after the setup. |
-| V8 | Not executed | | |
+| V8 | Passed | 2026-12-25 | Tested in Microsoft Edge with the real backend and PostgreSQL. The page showed the expected message with everything running, with the database stopped (after about 2 seconds) and with the backend stopped, and it recovered after the database was started again. With a temporary fake backend, unexpected replies and a missing reply (10-second limit) showed the backend as unavailable. The configured origin was allowed and an unknown origin was not. |
 | V9 | Not executed | | |
 | V10 | Not executed | | |

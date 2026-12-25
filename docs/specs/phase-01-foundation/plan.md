@@ -183,7 +183,7 @@ Python packages also contain `__init__.py` files. The frontend also contains `in
 
 **Checks:** V7
 
-## Group 8 – Frontend and backend communication
+## Group 8 – Frontend and backend communication ✅
 
 **Result:** The page shows whether the backend and database are available.
 
