@@ -2,11 +2,11 @@
 
 **Status:** Draft, awaiting review by the human developer
 
-**Approved so far:** These approvals apply only to the instructions. Group 1 is complete, and Group 2 is implemented. The remaining groups have not been implemented yet.
+**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. Group 1 is complete, Group 2 is implemented, and Group 3 is complete. The remaining groups have not been implemented yet.
 
 - **Group 1:** plan approved on 2026-12-27.
 - **Group 2:** plan approved on 2026-12-27.
-- **Group 3:** plan approved on 2026-12-27. Step 1 was revised afterwards to specify `GENERATED ALWAYS AS IDENTITY` (D19), and the revised plan was approved on 2026-12-27. The group was revised again to add a shorter name for one unique rule, the complete list of names and two additional checks, and this revision was approved on 2026-12-27. This covers only the documentation. Implementing the group needs its own approval.
+- **Group 3:** plan approved on 2026-12-27. Step 1 was revised afterwards to specify `GENERATED ALWAYS AS IDENTITY` (D19), and the revised plan was approved on 2026-12-27. The group was revised again to add a shorter name for one unique rule, the complete list of names and two additional checks, and this revision was approved on 2026-12-27. These approvals covered only the documentation. The implementation of Group 3 was approved separately on 2026-12-27 and completed on 2026-12-27. The V2a validation was completed afterwards and passed on 2026-12-27. The implementation approval does not authorize Group 4 or any later group.
 - **Group 4:** plan approved on 2026-12-27, including the revision ID `0001`. The migration file does not exist yet and needs its own approval in Group 4. Applying it to the development database needs a separate approval in Group 7.
 - **Group 5:** plan approved on 2026-12-27. It was revised afterwards, and the revised plan was approved on 2026-12-27. This covers only the documentation. Implementing the group needs its own approval.
 - **Group 6:** plan approved on 2026-12-27, after it was expanded and revised, including the tests M5a and M5b.
@@ -25,7 +25,7 @@ This plan implements the approved `requirements.md`. Groups are completed in ord
 |---|---|---|
 | `alembic` | 1.20.1 | Creates and changes the database schema through migrations |
 
-This is the newest release (October 2026). Its published requirements are Python 3.10 or later and SQLAlchemy 2.0 or later, and it lists Python 3.14 as supported. Its changelog contains fixes for SQLAlchemy 2.1. It has not been installed yet, so Group 2 verifies that it works here.
+This is the newest release (October 2026). Its published requirements are Python 3.10 or later and SQLAlchemy 2.0 or later, and it lists Python 3.14 as supported. Its changelog contains fixes for SQLAlchemy 2.1. It was installed in Group 2, and V2 confirmed that it works with the existing setup.
 
 Alembic also installs `Mako`, which fills in the template for new migration files, and `MarkupSafe`, which Mako needs.
 
@@ -172,7 +172,7 @@ On macOS, `127.0.0.2` is not available by default, so the redirection test may n
 
 **Checks:** V2
 
-## Group 3 – Models
+## Group 3 – Models ✅
 
 **Result:** Python describes all six tables.
 

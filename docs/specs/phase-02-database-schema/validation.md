@@ -2,11 +2,11 @@
 
 **Status:** Draft, awaiting review by the human developer
 
-**Approved so far:** These approvals apply only to the instructions. V1 and V2 have passed at the end of Groups 1 and 2. The remaining checks have not been run yet.
+**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. V1, V2 and V2a have passed at the end of Groups 1, 2 and 3. The remaining checks have not been run yet.
 
 - **V1:** instructions approved on 2026-12-27.
 - **V2:** instructions approved on 2026-12-27. This does not approve the implementation of Group 2, which V2 requires before it may be run.
-- **V2a:** instructions approved on 2026-12-27. They were revised afterwards to compare the models with the requirements, display the generated SQL and run `alembic current` with write protection. The revised instructions were approved on 2026-12-27. This does not approve the implementation of Group 3.
+- **V2a:** instructions approved on 2026-12-27. They were revised afterwards to compare the models with the requirements, display the generated SQL and run `alembic current` with write protection. The revised instructions were approved on 2026-12-27. These approvals covered only the instructions. The implementation of Group 3 was approved separately on 2026-12-27 and completed on 2026-12-27. The V2a validation was completed afterwards and passed on 2026-12-27. The implementation approval does not authorize Group 4 or any later group.
 - **V3:** instructions approved on 2026-12-27, including the separation into Groups 4, 5, 6 and 7. The migration file and its application to the development database have not been approved. Each needs its own approval, in Groups 4 and 7.
 - **V3, the part for Group 5:** revised after the approval above. It now requires that part A of "Test database" in V6 has passed first. The revised instructions were approved on 2026-12-27.
 - **V3, the part for Group 6:** revised after the approval above and expanded, including the tests M5a and M5b. The revised instructions were approved on 2026-12-27. That revision did not change the parts for Groups 4, 5 and 7.
@@ -991,6 +991,22 @@ Alembic would also show nothing if `alembic_version` existed without a revision.
 This step proves that the modified `env.py` loads the models without an error and connects. It does not prove that `target_metadata` is set correctly. The third point of step 1 checks this by reading the file.
 
 If an unexpected table or an open connection is found, report it. Do not delete, change or stop anything, and do not run a downgrade.
+
+**Result at the end of Group 3: passed on 2026-12-27**
+
+All three steps completed successfully, and the human developer completed and approved the manual review.
+
+| Part | Result |
+|---|---|
+| Step 1: registration | Passed. All six tables are registered, and `env.py` uses `Base.metadata`. |
+| Step 2: automatic comparison | Passed with `Problems: 0`. |
+| Step 2: review of the expected values | Passed: 36 columns, 12 primary keys and unique rules, 7 foreign keys, 14 checks, 4 indexes and 12 relationships. |
+| Step 2: review of the generated SQL | Passed. No unexpected schema objects or discrepancies were identified. |
+| Source code review: `updated_at` | Both columns, in `User` and `Subscription`, use `onupdate=func.now()`. |
+| Source code review: relationships | All 12 explicitly specify `viewonly=True`. |
+| Step 3: `alembic current` | Passed. The read-only check made no database changes. No application tables and no `alembic_version` table were created. |
+
+PostgreSQL has not executed the generated SQL yet. The schema and its rules are tested in Group 6. The initial V2a validation passed at the end of Group 3. The V2a checks will be repeated in Group 9 as part of final validation; the Group 9 results will be recorded separately.
 
 ## V3 – Migrations
 

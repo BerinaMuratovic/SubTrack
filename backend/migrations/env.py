@@ -8,9 +8,10 @@ from sqlalchemy import Connection
 
 from app.config import Settings
 from app.database import create_database_engine
+from app.models import Base
 
-# There are no models yet, so Alembic has nothing to compare with the database.
-target_metadata = None
+# Describes the tables of all models, so that Alembic can compare them with the database.
+target_metadata = Base.metadata
 
 
 def run_with_connection(connection: Connection) -> None:
