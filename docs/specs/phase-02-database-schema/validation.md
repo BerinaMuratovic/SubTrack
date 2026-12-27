@@ -2,11 +2,11 @@
 
 **Status:** Draft, awaiting review by the human developer
 
-**Approved so far:** These approvals apply only to the instructions. None of these checks has been run yet.
+**Approved so far:** These approvals apply only to the instructions. V1 and V2 have passed at the end of Groups 1 and 2. The remaining checks have not been run yet.
 
 - **V1:** instructions approved on 2026-12-27.
 - **V2:** instructions approved on 2026-12-27. This does not approve the implementation of Group 2, which V2 requires before it may be run.
-- **V2a:** instructions approved on 2026-12-27.
+- **V2a:** instructions approved on 2026-12-27. They were revised afterwards to compare the models with the requirements, display the generated SQL and run `alembic current` with write protection. The revised instructions were approved on 2026-12-27. This does not approve the implementation of Group 3.
 - **V3:** instructions approved on 2026-12-27, including the separation into Groups 4, 5, 6 and 7. The migration file and its application to the development database have not been approved. Each needs its own approval, in Groups 4 and 7.
 - **V3, the part for Group 5:** revised after the approval above. It now requires that part A of "Test database" in V6 has passed first. The revised instructions were approved on 2026-12-27.
 - **V3, the part for Group 6:** revised after the approval above and expanded, including the tests M5a and M5b. The revised instructions were approved on 2026-12-27. That revision did not change the parts for Groups 4, 5 and 7.
@@ -472,19 +472,525 @@ V2 passes only if every point for the current stage is confirmed. Otherwise, sto
 - An unexpected migration or table exists.
 - A test from Phase 1 fails.
 
-## V2a – Model registration
+## V2a – Models
 
-This check belongs to Group 3 and does not need PostgreSQL. It must pass before Alembic generates the migration in Group 4.
+**Purpose:** Confirm that Group 3 is complete: the models match the approved requirements, and Alembic still works with the modified `env.py`. V2a must pass before Alembic generates the migration in Group 4.
+
+**Prerequisites**
+
+- The human developer has separately approved the implementation of Group 3, and its changes have been made.
+- Steps 1 and 2 need no PostgreSQL. Step 3 needs the running development database.
+
+V2a is checked at the end of Group 3 and again in Group 9. It creates no migration and changes no database.
+
+**If a step fails, stop and report it.** Do not continue with the next step. Do not change the models, the expected values or the check just to make it pass. The human developer decides how to continue.
+
+**Step 1 – Check the registration of the models:**
 
 ```powershell
-cd backend
-.\.venv\Scripts\python.exe -m pytest -v tests/test_models.py
-cd ..
+& {
+    $ErrorActionPreference = 'Stop'
+    Push-Location backend
+    try {
+        .\.venv\Scripts\python.exe -m pytest -v tests/test_models.py
+        if ($LASTEXITCODE -ne 0) { throw 'V2a step 1 failed. Stop here.' }
+        'V2a step 1 passed.'
+    } finally { Pop-Location }
+}
 ```
 
-- [ ] The test passes without PostgreSQL.
+- [ ] The block ends with `V2a step 1 passed.`, without PostgreSQL.
 - [ ] After importing `app.models`, `Base.metadata` contains at least the six expected Phase 2 tables: `users`, `categories`, `subscriptions`, `reminder_rules`, `subscription_reminder_rules` and `reminder_notifications`. Additional tables do not cause the test to fail.
-- [ ] `env.py` imports the models and sets `target_metadata` to `Base.metadata`.
+- [ ] `env.py` imports the models and sets `target_metadata` to `Base.metadata`. This is checked by reading the file.
+
+**Step 2 – Compare the models with the requirements, without a database:**
+
+The code displays the generated SQL for a person to read. It then compares SQLAlchemy's own objects with a list of expected values. It creates no engine and opens no connection, so the SQL cannot be executed.
+
+The expected values are written by hand from the requirements, never from the models. The comments name the source of each part. If a requirement changes with approval, this list must be updated too:
+
+```powershell
+$modelCheck = @'
+import sys
+import warnings
+from pathlib import Path
+
+from sqlalchemy import CheckConstraint, Column, ForeignKeyConstraint, PrimaryKeyConstraint, UniqueConstraint
+from sqlalchemy.dialects import postgresql
+from sqlalchemy.exc import SAWarning
+from sqlalchemy.orm import configure_mappers
+from sqlalchemy.schema import CreateIndex, CreateTable
+from sqlalchemy.sql import operators
+from sqlalchemy.sql.elements import BinaryExpression, BooleanClauseList, TextClause
+from sqlalchemy.sql.functions import FunctionElement
+
+warnings.simplefilter('error', SAWarning)
+
+from app.models import Base
+
+# ---------- Expected values ----------
+
+TIME = 'TIMESTAMP WITH TIME ZONE'
+AUTO_ID = ('BIGINT', 'required', 'identity always')                       # D19
+CREATED = (TIME, 'required', 'default now()')                             # section 3.1
+UPDATED = (TIME, 'required', 'default now()', 'set when edited')          # section 3.1, D16
+
+COLUMNS = {
+    # R1
+    'users.id': AUTO_ID,
+    'users.email': ('VARCHAR(254)', 'required'),
+    'users.password_hash': ('VARCHAR(255)', 'required'),
+    'users.reminders_enabled': ('BOOLEAN', 'required', 'default true'),
+    'users.created_at': CREATED,
+    'users.updated_at': UPDATED,
+    # R2
+    'categories.id': AUTO_ID,
+    'categories.user_id': ('BIGINT', 'required'),
+    'categories.name': ('VARCHAR(50)', 'required'),
+    'categories.created_at': CREATED,
+    # R3
+    'subscriptions.id': AUTO_ID,
+    'subscriptions.user_id': ('BIGINT', 'required'),
+    'subscriptions.category_id': ('BIGINT', 'optional'),
+    'subscriptions.service_name': ('VARCHAR(100)', 'required'),
+    'subscriptions.price': ('NUMERIC(10, 2)', 'required'),
+    'subscriptions.currency': ('VARCHAR(3)', 'required'),
+    'subscriptions.billing_cycle': ('VARCHAR(20)', 'required'),
+    'subscriptions.next_renewal_date': ('DATE', 'optional'),
+    'subscriptions.status': ('VARCHAR(20)', 'required', 'default \'active\''),
+    'subscriptions.notes': ('TEXT', 'optional'),
+    'subscriptions.created_at': CREATED,
+    'subscriptions.updated_at': UPDATED,
+    # R4
+    'reminder_rules.id': AUTO_ID,
+    'reminder_rules.user_id': ('BIGINT', 'required'),
+    'reminder_rules.days_before': ('SMALLINT', 'required'),
+    'reminder_rules.created_at': CREATED,
+    # R5
+    'subscription_reminder_rules.subscription_id': ('BIGINT', 'required'),
+    'subscription_reminder_rules.reminder_rule_id': ('BIGINT', 'required'),
+    'subscription_reminder_rules.user_id': ('BIGINT', 'required'),
+    # R6
+    'reminder_notifications.id': AUTO_ID,
+    'reminder_notifications.subscription_id': ('BIGINT', 'required'),
+    'reminder_notifications.renewal_date': ('DATE', 'required'),
+    'reminder_notifications.days_before': ('SMALLINT', 'required'),
+    'reminder_notifications.status': ('VARCHAR(20)', 'required', 'default \'pending\''),
+    'reminder_notifications.sent_at': (TIME, 'optional'),
+    'reminder_notifications.created_at': CREATED,
+}
+
+KEYS = {
+    # R1 to R6: primary keys
+    'pk_users': ('users', 'primary key', ['id']),
+    'pk_categories': ('categories', 'primary key', ['id']),
+    'pk_subscriptions': ('subscriptions', 'primary key', ['id']),
+    'pk_reminder_rules': ('reminder_rules', 'primary key', ['id']),
+    'pk_subscription_reminder_rules': (
+        'subscription_reminder_rules', 'primary key', ['subscription_id', 'reminder_rule_id']),
+    'pk_reminder_notifications': ('reminder_notifications', 'primary key', ['id']),
+    # R11: needed for the composite foreign keys
+    'uq_categories_user_id_id': ('categories', 'unique', ['user_id', 'id']),
+    'uq_subscriptions_user_id_id': ('subscriptions', 'unique', ['user_id', 'id']),
+    'uq_reminder_rules_user_id_id': ('reminder_rules', 'unique', ['user_id', 'id']),
+    # R19: unique combinations
+    'uq_users_email': ('users', 'unique', ['email']),
+    'uq_reminder_rules_user_id_days_before': ('reminder_rules', 'unique', ['user_id', 'days_before']),
+    'uq_reminder_notifications_subscription_renewal_days': (
+        'reminder_notifications', 'unique', ['subscription_id', 'renewal_date', 'days_before']),
+}
+
+# R8 and R13: table, columns, target table, target columns, action when the target row is deleted
+FOREIGN_KEYS = {
+    'fk_categories_user': ('categories', ['user_id'], 'users', ['id'], 'CASCADE'),
+    'fk_subscriptions_user': ('subscriptions', ['user_id'], 'users', ['id'], 'CASCADE'),
+    'fk_subscriptions_category': (
+        'subscriptions', ['user_id', 'category_id'], 'categories', ['user_id', 'id'], 'SET NULL (category_id)'),
+    'fk_reminder_rules_user': ('reminder_rules', ['user_id'], 'users', ['id'], 'CASCADE'),
+    'fk_subscription_reminder_rules_subscription': (
+        'subscription_reminder_rules', ['user_id', 'subscription_id'], 'subscriptions', ['user_id', 'id'], 'CASCADE'),
+    'fk_subscription_reminder_rules_reminder_rule': (
+        'subscription_reminder_rules', ['user_id', 'reminder_rule_id'], 'reminder_rules', ['user_id', 'id'], 'CASCADE'),
+    'fk_reminder_notifications_subscription': (
+        'reminder_notifications', ['subscription_id'], 'subscriptions', ['id'], 'CASCADE'),
+}
+
+# R17 and R18: table, name, condition
+CHECK_LINES = r'''
+users ck_users_email_lowercase email = lower(email)
+users ck_users_email_format email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+users ck_users_password_hash_not_blank password_hash ~ '[^[:space:]]'
+categories ck_categories_name_not_blank name ~ '[^[:space:]]'
+subscriptions ck_subscriptions_service_name_not_blank service_name ~ '[^[:space:]]'
+subscriptions ck_subscriptions_price_finite_non_negative price >= 0 AND price <> 'NaN'::numeric AND price <> 'Infinity'::numeric
+subscriptions ck_subscriptions_currency_format currency ~ '^[A-Z]{3}$'
+subscriptions ck_subscriptions_billing_cycle_allowed billing_cycle IN ('weekly', 'monthly', 'quarterly', 'yearly')
+subscriptions ck_subscriptions_status_allowed status IN ('active', 'paused', 'cancelled')
+subscriptions ck_subscriptions_active_has_renewal_date status <> 'active' OR next_renewal_date IS NOT NULL
+reminder_rules ck_reminder_rules_days_before_range days_before BETWEEN 0 AND 60
+reminder_notifications ck_reminder_notifications_days_before_range days_before BETWEEN 0 AND 60
+reminder_notifications ck_reminder_notifications_status_allowed status IN ('pending', 'sent', 'failed')
+reminder_notifications ck_reminder_notifications_sent_at_matches_status (status = 'sent') = (sent_at IS NOT NULL)
+'''
+CHECKS = {}
+for line in CHECK_LINES.strip().splitlines():
+    table, name, condition = line.split(' ', 2)
+    CHECKS[name] = (table, condition)
+
+INDEXES = {
+    # R12
+    'uq_categories_user_id_lower_name': ('categories', 'unique', ['user_id', 'lower(name)']),
+    # R21
+    'ix_subscriptions_user_id_next_renewal_date': ('subscriptions', 'not unique', ['user_id', 'next_renewal_date']),
+    'ix_subscriptions_user_id_category_id': ('subscriptions', 'not unique', ['user_id', 'category_id']),
+    'ix_subscription_reminder_rules_user_id_reminder_rule_id': (
+        'subscription_reminder_rules', 'not unique', ['user_id', 'reminder_rule_id']),
+}
+
+# R7, in both directions (V4) and read-only (plan.md).
+# Each join must use exactly the columns of the foreign key from R8.
+def join_of(name):
+    table, columns, target, target_columns, action = FOREIGN_KEYS[name]
+    pairs = [(target + '.' + there, table + '.' + here) for here, there in zip(columns, target_columns, strict=True)]
+    return sorted(pairs), sorted(sorted(pair) for pair in pairs)
+
+RELATIONSHIPS = {}
+for name in (
+    'fk_categories_user', 'fk_subscriptions_user', 'fk_reminder_rules_user',
+    'fk_subscriptions_category', 'fk_reminder_notifications_subscription',
+):
+    child, parent = FOREIGN_KEYS[name][0], FOREIGN_KEYS[name][2]
+    RELATIONSHIPS[parent + ' > ' + child] = ('ONETOMANY', 'viewonly', None, join_of(name), None)
+    RELATIONSHIPS[child + ' > ' + parent] = ('MANYTOONE', 'viewonly', None, join_of(name), None)
+link = 'subscription_reminder_rules'
+to_subscription = join_of('fk_subscription_reminder_rules_subscription')
+to_rule = join_of('fk_subscription_reminder_rules_reminder_rule')
+RELATIONSHIPS['subscriptions > reminder_rules'] = ('MANYTOMANY', 'viewonly', link, to_subscription, to_rule)
+RELATIONSHIPS['reminder_rules > subscriptions'] = ('MANYTOMANY', 'viewonly', link, to_rule, to_subscription)
+
+# ---------- Actual values from the models ----------
+
+configure_mappers()
+dialect = postgresql.dialect()
+ddl_compiler = dialect.ddl_compiler(dialect, None)
+tables = Base.metadata.sorted_tables
+
+def names_of(columns):
+    return [column.name for column in columns]
+
+def full_name(column):
+    return column.table.name + '.' + column.name
+
+def column_facts(column):
+    facts = [column.type.compile(dialect=dialect), 'optional' if column.nullable else 'required']
+    if column.identity is not None:
+        facts.append('identity always' if column.identity.always else 'identity by default')
+    elif column.server_default is not None:
+        # The same function creates the default in CREATE TABLE. Text therefore has quotation marks.
+        facts.append('default ' + str(ddl_compiler.get_column_default_string(column)))
+    if column.onupdate is not None:
+        facts.append('set when edited')
+    return tuple(facts)
+
+def index_part(part):
+    if isinstance(part, Column):
+        return part.name
+    if isinstance(part, FunctionElement) and all(isinstance(item, Column) for item in part.clauses):
+        return part.name + '(' + ', '.join(names_of(part.clauses)) + ')'
+    return 'unsupported ' + type(part).__name__
+
+def join_facts(join, pairs):
+    if join is None:
+        return None
+    is_and = isinstance(join, BooleanClauseList) and join.operator is operators.and_
+    conditions = []
+    for part in list(join.clauses) if is_and else [join]:
+        if not (
+            isinstance(part, BinaryExpression) and part.operator is operators.eq
+            and isinstance(part.left, Column) and isinstance(part.right, Column)
+        ):
+            return 'unsupported join: ' + str(join)
+        conditions.append(sorted([full_name(part.left), full_name(part.right)]))
+    foreign_key = sorted((full_name(target), full_name(foreign)) for target, foreign in pairs)
+    return foreign_key, sorted(conditions)
+
+columns, keys, foreign_keys, checks, indexes, relationships = [], [], [], [], [], []
+for table in tables:
+    print(str(CreateTable(table).compile(dialect=dialect)).strip() + ';')
+    columns += [(full_name(column), column_facts(column)) for column in table.columns]
+    for item in table.constraints:
+        if isinstance(item, PrimaryKeyConstraint):
+            keys.append((item.name, (table.name, 'primary key', names_of(item.columns))))
+        elif isinstance(item, UniqueConstraint):
+            keys.append((item.name, (table.name, 'unique', names_of(item.columns))))
+        elif isinstance(item, ForeignKeyConstraint):
+            foreign_keys.append((item.name, (
+                table.name, names_of(part.parent for part in item.elements),
+                item.referred_table.name, names_of(part.column for part in item.elements), item.ondelete,
+            )))
+        elif isinstance(item, CheckConstraint) and isinstance(item.sqltext, TextClause):
+            checks.append((item.name, (table.name, ' '.join(item.sqltext.text.split()))))
+        else:
+            sys.exit('STOP: unsupported constraint in ' + table.name + ': ' + str(item.name))
+    for item in table.indexes:
+        print(str(CreateIndex(item).compile(dialect=dialect)).strip() + ';')
+        kind = 'unique' if item.unique else 'not unique'
+        indexes.append((item.name, (table.name, kind, [index_part(part) for part in item.expressions])))
+    print()
+for mapper in Base.registry.mappers:
+    for item in mapper.relationships:
+        relationships.append((mapper.local_table.name + ' > ' + item.target.name, (
+            item.direction.name,
+            'viewonly' if item.viewonly else 'writable',
+            None if item.secondary is None else item.secondary.name,
+            join_facts(item.primaryjoin, item.synchronize_pairs),
+            join_facts(item.secondaryjoin, item.secondary_synchronize_pairs),
+        )))
+
+# ---------- Comparison ----------
+
+problems = 0
+
+def problem(*text):
+    global problems
+    problems += 1
+    print('PROBLEM:', *text)
+
+def compare(title, total, expected, found):
+    actual = dict(found)
+    if len(expected) != total:
+        problem(title, 'should contain', total, 'expected values, but contains', len(expected))
+    if len(actual) != len(found):
+        problem(title, 'contains two entries with the same name, or several without a name')
+    for name in sorted(expected.keys() | actual.keys(), key=str):
+        if expected.get(name) != actual.get(name):
+            problem(title, name)
+            print('  expected:', expected.get(name, 'nothing'))
+            print('  found:   ', actual.get(name, 'nothing'))
+    print(title + ':', len(expected), 'expected,', len(found), 'found')
+
+compare('Columns', 36, COLUMNS, columns)
+compare('Primary keys and unique rules', 12, KEYS, keys)
+compare('Foreign keys', 7, FOREIGN_KEYS, foreign_keys)
+compare('Checks', 14, CHECKS, checks)
+compare('Indexes', 4, INDEXES, indexes)
+compare('Relationships', 12, RELATIONSHIPS, relationships)
+
+# Search for typing mistakes. This only shows that the text occurs somewhere in the document.
+folder = Path('../docs/specs/phase-02-database-schema')
+plan = (folder / 'plan.md').read_text(encoding='utf-8')
+requirements = ' '.join((folder / 'requirements.md').read_text(encoding='utf-8').split())
+for name in [*KEYS, *FOREIGN_KEYS, *CHECKS, *INDEXES]:
+    if '`' + name + '`' not in plan:
+        problem('This name does not occur in plan.md:', name)
+for name, (table, condition) in CHECKS.items():
+    if condition not in requirements:
+        problem('This condition does not occur in requirements.md:', name)
+
+for module in ('app.config', 'psycopg'):
+    if module in sys.modules:
+        problem('The check must not load', module)
+print('Problems:', problems)
+sys.exit(1 if problems else 0)
+'@
+& {
+    $ErrorActionPreference = 'Stop'
+    Push-Location backend
+    try {
+        .\.venv\Scripts\python.exe -c $modelCheck
+        if ($LASTEXITCODE -ne 0) { throw 'V2a step 2 failed. Stop here.' }
+        'V2a step 2 passed.'
+    } finally { Pop-Location }
+}
+```
+
+**What this step proves**
+
+| Part | It proves | It does not prove |
+|---|---|---|
+| Comparison of the models with the expected values | The models contain exactly the listed columns, keys, rules, indexes and relationships | That the expected values themselves are correct |
+| Search for the 37 names in `plan.md` | Each name occurs there, so it probably contains no typing mistake | That the name belongs to the right table or rule |
+| Search for the 14 conditions in `requirements.md` | Each condition occurs there word for word | That the condition is assigned to the right table or name |
+
+The script does not check the expected types, defaults, keys, indexes or relationships against the documents. Only the human review does this.
+
+**Automatic result**
+
+- [ ] The output shows 36 columns, 12 primary keys and unique rules, 7 foreign keys, 14 checks, 4 indexes and 12 relationships, each time with the same number expected and found.
+- [ ] `Problems` is `0`, and the block ends with `V2a step 2 passed.`
+
+**Human review of the expected values**
+
+- [ ] A person has compared every expected value in the script with the documents: section 3.1, R1 to R8, R11 to R13, R17 to R19, R21, D16 and D19 in `requirements.md`, and the names and the choice of read-only relationships in `plan.md`. For each condition, this includes its table and name. The review is needed once, and again after every change to the list or its sources.
+
+**Human review of the generated SQL**
+
+A person has compared the displayed SQL with `requirements.md` and with the approved design decisions in Group 3 of `plan.md`:
+
+- [ ] Types and required or optional columns match R1 to R6. PostgreSQL's full name for `TIMESTAMPTZ` is `TIMESTAMP WITH TIME ZONE`.
+- [ ] Defaults match: `now()`, `true`, `'active'` and `'pending'`.
+- [ ] The five `id` columns use `GENERATED ALWAYS AS IDENTITY`. `subscription_reminder_rules` has no `id`.
+- [ ] Primary keys, foreign keys, deletion behavior, unique rules and `CHECK` conditions match and belong to the right table.
+- [ ] Indexes match R12 and R21.
+- [ ] All names match the list in `plan.md`.
+- [ ] The SQL contains nothing that the two documents do not mention, such as additional options.
+
+Relationships and the setting of `updated_at` exist only in Python, so they do not appear in the SQL.
+
+`CHECK` conditions are SQL text even in SQLAlchemy. The script compares them as text, ignoring only line breaks and repeated spaces. V5 tests their effect in PostgreSQL.
+
+**Step 3 – Run `alembic current` with write protection:**
+
+The Python code calls the function behind `alembic current`, and `env.py` opens the connection as usual. Two temporary listeners have different tasks:
+
+1. `open_read_only` **protects** the connection. It adds an option before the connection is opened. PostgreSQL then makes every transaction read-only by default, including SQLAlchemy's own first queries. If Alembic tried to create `alembic_version`, PostgreSQL would reject this.
+2. `verify_read_only` **checks** the connection that `env.py` receives, before Alembic uses it. If it is not read-only, the connection is closed and the check stops. This listener does not make the connection read-only itself.
+
+After `alembic current`, the script confirms that each listener ran exactly once:
+
+| Listeners that work | Connection | What happens |
+|---|---|---|
+| Both | Read-only and checked | `alembic current` runs, and the step can pass. |
+| Only `open_read_only` | Read-only, but not checked | `alembic current` runs. The step then fails, because `verified` is empty. |
+| Only `verify_read_only` | Writable | The listener raises an error before Alembic uses the connection. The step fails. |
+| Neither | Writable and not checked | `alembic current` runs without write protection. The step fails only afterwards, because `opened` and `verified` are empty. |
+
+In the last case, the listeners prevent nothing. The script notices the problem only after Alembic has finished. No change is expected even then, because Alembic runs `current` with `dont_mutate=True`: it does not create `alembic_version` and runs no migrations. This is Alembic's own behavior, not a protection by PostgreSQL.
+
+The comparison of the tables before and afterwards would show a table that was added or removed. It would not show other changes, for example to rows or columns, and it cannot undo anything.
+
+The check also compares the identity of the database, as in step 3b of V2. This works because the Docker image creates the role from `POSTGRES_USER` as a superuser. If PostgreSQL refuses the query, the step fails.
+
+Afterwards, it checks that the connection is closed. PostgreSQL can need a moment to remove a closed connection from its list, so the query runs up to five times, with one second between attempts. It never closes a connection itself.
+
+Set `$stage` to `Group 3` or `Group 9` first:
+
+```powershell
+$stage = 'Group 3'
+$currentCheck = @'
+import io
+import json
+import sys
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Engine, event
+
+IDENTITY = (
+    'SELECT current_database()::text, system_identifier::text, '
+    '(extract(epoch FROM pg_postmaster_start_time()) * 1000000)::bigint::text '
+    'FROM pg_control_system()'
+)
+opened = []
+verified = []
+
+def open_read_only(dialect, record, arguments, parameters):
+    if 'options' in parameters or 'application_name' in parameters:
+        raise RuntimeError('The connection already has its own options.')
+    parameters['options'] = '-c default_transaction_read_only=on'
+    parameters['application_name'] = 'subtrack_v2a'
+    opened.append(True)
+    # Returning nothing lets the project's own listener open the connection.
+
+def verify_read_only(connection):
+    try:
+        if connection.exec_driver_sql('SHOW transaction_read_only').scalar_one() != 'on':
+            raise RuntimeError('The connection is not read-only.')
+        verified.append('|'.join(connection.exec_driver_sql(IDENTITY).one()))
+        connection.rollback()
+    except BaseException:
+        connection.invalidate()
+        connection.close()
+        raise
+
+output = io.StringIO()
+event.listen(Engine, 'do_connect', open_read_only)
+try:
+    event.listen(Engine, 'engine_connect', verify_read_only)
+    try:
+        command.current(Config('alembic.ini', stdout=output))
+    finally:
+        event.remove(Engine, 'engine_connect', verify_read_only)
+finally:
+    event.remove(Engine, 'do_connect', open_read_only)
+
+if len(opened) != 1 or len(verified) != 1:
+    sys.exit('STOP: Expected exactly one protected connection.')
+print(json.dumps({'target': verified[0], 'output': output.getvalue()}))
+'@
+& {
+    $ErrorActionPreference = 'Stop'
+    function Read-Database($sql) {
+        $answer = docker compose exec -T db psql -X -U subtrack -d subtrack -At -c $sql
+        if ($LASTEXITCODE -ne 0) { throw 'V2a step 3 failed: the database could not be read. Stop here.' }
+        $answer | Where-Object { $_ }
+    }
+    $tableQuery = "SELECT schemaname || '.' || tablename FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')"
+    $identityQuery = 'SELECT current_database()::text, system_identifier::text, (extract(epoch FROM pg_postmaster_start_time()) * 1000000)::bigint::text FROM pg_control_system()'
+    $connectionQuery = "SELECT count(*) FROM pg_stat_activity WHERE application_name = 'subtrack_v2a'"
+    switch ($stage) {
+        'Group 3' { $expectedOutput = ''; $expectedTables = @() }
+        'Group 9' {
+            $expectedOutput = "0001 (head)`n"
+            $expectedTables = 'alembic_version', 'users', 'categories', 'subscriptions', 'reminder_rules', 'subscription_reminder_rules', 'reminder_notifications' | ForEach-Object { "public.$_" }
+        }
+        default { throw 'Set $stage to Group 3 or Group 9.' }
+    }
+    $expectedText = @($expectedTables | Sort-Object) -join ', '
+
+    $before = @(Read-Database $tableQuery | Sort-Object) -join ', '
+    "Tables before:     $before"
+    if ($before -cne $expectedText) { throw 'V2a step 3 failed: unexpected tables. Alembic was not started. Stop here.' }
+
+    Push-Location backend
+    try {
+        $json = .\.venv\Scripts\python.exe -c $currentCheck
+        $exitCode = $LASTEXITCODE
+    } finally { Pop-Location }
+
+    $after = @(Read-Database $tableQuery | Sort-Object) -join ', '
+    $dockerTarget = "$(Read-Database $identityQuery)"
+    foreach ($attempt in 1..5) {
+        $openConnections = "$(Read-Database $connectionQuery)"
+        if ($openConnections -ceq '0') { break }
+        if ($attempt -lt 5) { Start-Sleep -Seconds 1 }
+    }
+    "Tables afterwards: $after"
+    "Open connections:  $openConnections (attempt $attempt of 5)"
+    "Exit code:         $exitCode"
+
+    $problems = @()
+    if ($after -cne $expectedText) { $problems += 'the tables changed' }
+    if ($openConnections -cne '0') { $problems += 'a connection is still open after five attempts' }
+    if ($exitCode -ne 0) {
+        $problems += 'alembic current failed'
+    } else {
+        $result = $json | ConvertFrom-Json
+        "Alembic output:    $($result.output)"
+        "Same database:     $($result.target -ceq $dockerTarget)"
+        if ($result.output -cne $expectedOutput) { $problems += 'unexpected output of alembic current' }
+        if ($result.target -cne $dockerTarget) { $problems += 'Alembic uses another database' }
+    }
+    if ($problems.Count -gt 0) { throw "V2a step 3 failed: $($problems -join '; '). Stop here." }
+    'V2a step 3 passed.'
+}
+```
+
+| Line | End of Group 3 | Group 9 |
+|---|---|---|
+| Both `Tables` lines | Empty, not even `alembic_version` | The six application tables and `alembic_version` |
+| `Open connections` | `0` | `0` |
+| `Exit code` | `0` | `0` |
+| `Alembic output` | Empty, because no revision exists | `0001 (head)` |
+| `Same database` | `True` | `True` |
+
+- [ ] The lines match the current stage, and the block ends with `V2a step 3 passed.`
+
+Alembic would also show nothing if `alembic_version` existed without a revision. The comparison of the tables detects this case.
+
+This step proves that the modified `env.py` loads the models without an error and connects. It does not prove that `target_metadata` is set correctly. The third point of step 1 checks this by reading the file.
+
+If an unexpected table or an open connection is found, report it. Do not delete, change or stop anything, and do not run a downgrade.
 
 ## V3 – Migrations
 

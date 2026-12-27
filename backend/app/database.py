@@ -14,7 +14,7 @@ from app.config import Settings
 # Psycopg does not support a shorter connection timeout than 2 seconds.
 CONNECT_TIMEOUT_SECONDS = 2
 # Applies to every use of the engine, not only to the health check.
-# Reconsider this value when Phase 2 adds normal application queries.
+# Reconsider this value when Phase 3 adds normal application queries.
 POOL_TIMEOUT_SECONDS = 0.5
 # The longest wait for one answer. Used only inside time_limit.
 RESPONSE_TIMEOUT_SECONDS = 1

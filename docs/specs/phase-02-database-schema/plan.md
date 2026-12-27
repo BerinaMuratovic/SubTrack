@@ -2,11 +2,11 @@
 
 **Status:** Draft, awaiting review by the human developer
 
-**Approved so far:** These approvals apply only to the instructions. Nothing has been implemented yet.
+**Approved so far:** These approvals apply only to the instructions. Group 1 is complete, and Group 2 is implemented. The remaining groups have not been implemented yet.
 
 - **Group 1:** plan approved on 2026-12-27.
 - **Group 2:** plan approved on 2026-12-27.
-- **Group 3:** plan approved on 2026-12-27. Step 1 was revised afterwards to specify `GENERATED ALWAYS AS IDENTITY` (D19), and the revised plan was approved on 2026-12-27.
+- **Group 3:** plan approved on 2026-12-27. Step 1 was revised afterwards to specify `GENERATED ALWAYS AS IDENTITY` (D19), and the revised plan was approved on 2026-12-27. The group was revised again to add a shorter name for one unique rule, the complete list of names and two additional checks, and this revision was approved on 2026-12-27. This covers only the documentation. Implementing the group needs its own approval.
 - **Group 4:** plan approved on 2026-12-27, including the revision ID `0001`. The migration file does not exist yet and needs its own approval in Group 4. Applying it to the development database needs a separate approval in Group 7.
 - **Group 5:** plan approved on 2026-12-27. It was revised afterwards, and the revised plan was approved on 2026-12-27. This covers only the documentation. Implementing the group needs its own approval.
 - **Group 6:** plan approved on 2026-12-27, after it was expanded and revised, including the tests M5a and M5b.
@@ -141,7 +141,7 @@ Every refusal ends with exit code `1` and names the failed check. The output mus
 
 On macOS, `127.0.0.2` is not available by default, so the redirection test may need an extra setup step there.
 
-## Group 1 – Specification and Phase 1 notes
+## Group 1 – Specification and Phase 1 notes ✅
 
 **Result:** The documentation describes the actual project before implementation starts (R40).
 
@@ -154,7 +154,7 @@ On macOS, `127.0.0.2` is not available by default, so the redirection test may n
 
 **Checks:** V1
 
-## Group 2 – Alembic setup
+## Group 2 – Alembic setup ✅
 
 **Result:** Alembic works with the existing settings.
 
@@ -188,6 +188,23 @@ On macOS, `127.0.0.2` is not available by default, so the redirection test may n
    | Check | `ck_<table>_<rule>` | `ck_subscriptions_price_finite_non_negative` |
    | Index | `ix_<table>_<columns>` | `ix_subscriptions_user_id_next_renewal_date` |
 
+   **Exception:** The unique rule of `reminder_notifications` is named `uq_reminder_notifications_subscription_renewal_days`. The name from the pattern would have 66 characters, but PostgreSQL allows only 63.
+
+   These are all names. The models must use exactly these names, and the generated SQL, the migration and the schema tests in Group 6 must contain the same ones:
+
+   | Kind | Names |
+   |---|---|
+   | Primary keys | `pk_users`, `pk_categories`, `pk_subscriptions`, `pk_reminder_rules`, `pk_subscription_reminder_rules`, `pk_reminder_notifications` |
+   | Foreign keys | `fk_categories_user`, `fk_subscriptions_user`, `fk_subscriptions_category`, `fk_reminder_rules_user`, `fk_subscription_reminder_rules_subscription`, `fk_subscription_reminder_rules_reminder_rule`, `fk_reminder_notifications_subscription` |
+   | Unique rules | `uq_users_email`, `uq_categories_user_id_id`, `uq_subscriptions_user_id_id`, `uq_reminder_rules_user_id_id`, `uq_reminder_rules_user_id_days_before`, `uq_reminder_notifications_subscription_renewal_days` |
+   | Unique index (R12) | `uq_categories_user_id_lower_name` |
+   | Checks for `users` | `ck_users_email_lowercase`, `ck_users_email_format`, `ck_users_password_hash_not_blank` |
+   | Check for `categories` | `ck_categories_name_not_blank` |
+   | Checks for `subscriptions` | `ck_subscriptions_service_name_not_blank`, `ck_subscriptions_price_finite_non_negative`, `ck_subscriptions_currency_format`, `ck_subscriptions_billing_cycle_allowed`, `ck_subscriptions_status_allowed`, `ck_subscriptions_active_has_renewal_date` |
+   | Check for `reminder_rules` | `ck_reminder_rules_days_before_range` |
+   | Checks for `reminder_notifications` | `ck_reminder_notifications_days_before_range`, `ck_reminder_notifications_status_allowed`, `ck_reminder_notifications_sent_at_matches_status` |
+   | Indexes (R21) | `ix_subscriptions_user_id_next_renewal_date`, `ix_subscriptions_user_id_category_id`, `ix_subscription_reminder_rules_user_id_reminder_rule_id` |
+
 4. Add read-only relationships for R7.
 5. Let SQLAlchemy set `updated_at` when a row is edited (D16).
 6. Complete `env.py` from Group 2, so that Alembic knows the models. Metadata is SQLAlchemy's collection of all table descriptions:
@@ -201,6 +218,11 @@ On macOS, `127.0.0.2` is not available by default, so the redirection test may n
 **Files modified:** `backend/migrations/env.py`
 
 **Checks:** V2a. The more comprehensive tests of the tables and relationships follow in Group 6 with V4.
+
+V2a also contains two additional checks. They create no files and change no database:
+
+1. **Generated SQL, without a database connection:** SQLAlchemy checks all relationships and generates the PostgreSQL commands `CREATE TABLE` and `CREATE INDEX` for the six tables. The commands are only displayed and never executed. The columns, constraints and indexes are compared with the requirements, and all names with the list in step 3.
+2. **`alembic current`, which only reads:** This proves that the modified `env.py` works. It must show no revision, and the development database must still contain no tables, not even `alembic_version`.
 
 ## Group 4 – First migration
 
