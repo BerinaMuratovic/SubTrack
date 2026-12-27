@@ -4,7 +4,7 @@ SubTrack is a web application for managing recurring subscriptions in one place.
 
 ## Current status
 
-SubTrack is in **Phase 1 – Project Foundation**. This phase provides the technical base:
+**Phase 1 – Project Foundation** is complete, and **Phase 2 – Database Design and Implementation** is in progress. The project currently contains:
 
 - A web page that shows whether the backend and database are available.
 - A backend with a `/health` endpoint.
@@ -93,7 +93,7 @@ git clone https://github.com/BerinaMuratovic/SubTrack.git
 cd SubTrack
 ```
 
-This downloads the `main` branch. It contains the application only after Phase 1 has been merged into `main`. Until then, `main` contains only documentation, and the application is on the `feature/phase-1-foundation` branch.
+This downloads the `main` branch.
 
 ### 2. Create the settings files
 
