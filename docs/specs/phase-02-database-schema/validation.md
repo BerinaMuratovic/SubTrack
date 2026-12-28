@@ -11,8 +11,8 @@
 - **V3, the part for Group 5:** revised after the approval above. It now requires that part A of "Test database" in V6 has passed first. The revised instructions were approved on 2026-12-27. This part passed on 2026-12-28.
 - **V3, the part for Group 6:** revised after the approval above and expanded, including the tests M5a and M5b. The revised instructions were approved on 2026-12-27. That revision did not change the parts for Groups 4, 5 and 7. Running the tests was approved separately, and this part passed on 2026-12-28. These approvals do not authorize Group 7, applying the migration to the development database `subtrack`, adding seed data or any later implementation.
 - **V4 and V5:** instructions approved on 2026-12-27, after they were expanded together with Group 6. Running V4 and running V5 were each approved separately, and both passed on 2026-12-28. These approvals do not authorize Group 7, applying the migration to the development database `subtrack`, adding seed data or any later implementation.
-- **V3, the part for Group 7:** revised after the first approval of V3. It now uses the safe migration command and checks all six tables and the applied revision. The revised instructions were approved on 2026-12-27.
-- **V6, the part for Group 7, and V7:** instructions approved on 2026-12-27. In V6, this part covers the seed command and the migration command.
+- **V3, the part for Group 7:** revised after the first approval of V3. It now uses the safe migration command and checks all six tables and the applied revision. The revised instructions were approved on 2026-12-27. Revised afterwards for the connection rules and the login check directly before the command. This revision was approved on 2026-12-28 and covers only the instructions.
+- **V6, the part for Group 7, and V7:** instructions approved on 2026-12-27. In V6, this part covers the seed command and the migration command. Revised afterwards for the connection rules and the login check directly before the command. The login check in V6 was also revised: it refuses every `PG*` variable before connecting and always connects to `127.0.0.1`. These revisions were approved on 2026-12-28 and cover only the instructions. The revised login check has not been run yet.
 - **V6, the part "Test database":** instructions approved on 2026-12-27, including the review of the port protection before part A runs for the first time. This approval did not cover the implementation of Group 5 or the review of the rebuild function that part B requires. The implementation was approved separately on 2026-12-28. Part A was revised to require that a redirected connection is refused without contacting the unintended server, and this revision was approved on 2026-12-28. Part A passed on 2026-12-28. The review for part B has not taken place, and part B has not been run. These approvals do not authorize Group 6, Group 7, applying the migration, adding seed data or any later implementation.
 - **V8:** instructions approved on 2026-12-27, after they were expanded and revised together with Group 8.
 
@@ -1178,6 +1178,7 @@ These checks can find mistakes early, but they do not prove which database will 
 **Step 2 – Checkpoint 1.** Stop here:
 
 - [ ] The human developer has explicitly approved applying the migration to the development database. This approval does not include the seed data.
+- [ ] After this approval and directly before step 3, the complete login check from V6 ("Confirm that the database is running again", step 3) ended with exit code `0`. Step 3 is run in the same terminal, with no other command in between. If a new terminal is opened, repeat the login check there first. If Claude runs the commands, the login check and step 3 are run in one call, and step 3 runs only if the exit code is `0`.
 
 **Step 3 – Apply the migration:**
 
@@ -1189,7 +1190,7 @@ cd ..
 "Exit code: $migrationExitCode"
 ```
 
-The command checks the database name reported by PostgreSQL and the actual address (`hostaddr`). It then runs the upgrade and Alembic's `check` through this same connection, in one transaction. V6 tests this behavior.
+The command refuses to connect if `PGHOSTADDR` is set, and always connects to `127.0.0.1`. It then checks the database name reported by PostgreSQL and the actual address (`hostaddr`). It then runs the upgrade and Alembic's `check` through this same connection, in one transaction. V6 tests this behavior.
 
 - [ ] The exit code is `0`, and the command reports that all checks passed, that the upgrade succeeded and that `check` found no new operations.
 - [ ] If the exit code is `1`, work stopped. No downgrade was run on the development database.
@@ -1543,6 +1544,8 @@ def main(expected_identity):
     in_terminal = {name.upper() for name in os.environ}
     if in_terminal & {name.upper() for name in Settings.model_fields}:
         return 2, 'A setting is also defined in this terminal. Use a new terminal.'
+    if any(name.startswith('PG') for name in in_terminal):
+        return 2, 'A PG* variable is defined in this terminal. Remove it first.'
     try:
         settings = Settings()
     except Exception:
@@ -1551,7 +1554,8 @@ def main(expected_identity):
     if settings.postgres_host not in ('127.0.0.1', 'localhost') or names != ('subtrack', 'subtrack'):
         return 2, 'POSTGRES_HOST, POSTGRES_USER or POSTGRES_DB is not the intended value.'
     try:
-        with create_database_engine(settings).connect() as connection:
+        local = settings.model_copy(update={'postgres_host': '127.0.0.1'})
+        with create_database_engine(local).connect() as connection:
             answer = connection.execute(text('SELECT 1')).scalar_one()
             actual = tuple(connection.execute(text('SELECT current_user, current_database()')).one())
             identity = '|'.join(connection.exec_driver_sql(IDENTITY).one())
@@ -1596,7 +1600,7 @@ if ($identityExitCode -eq 0 -and $identity) {
 |---|---|
 | `0` | The user `subtrack` logged in to the database `subtrack` with the configured password, address and port. `SELECT 1` returned `1`, and the identity matches the server in the container. |
 | `1` | Python could not run the check. |
-| `2` | The settings are missing, invalid, not the intended ones or also defined in this terminal. No connection was opened. |
+| `2` | The settings are missing, invalid, not the intended ones or also defined in this terminal, or a `PG*` variable is defined. The backend's settings were not used to connect. |
 | `3` | The login or a query failed, for example because of a wrong password. |
 | `4` | A connection was opened, but its result, user, database, address, port or use of the password is not the intended one. |
 | `5` | The identity is different, so another server answered, or the container was restarted between the two queries. Repeat this step once. If the result is the same, stop. |
@@ -1730,7 +1734,9 @@ The remaining points apply to the seed command and to the migration command. "Th
 **Connection**
 
 - [ ] Another database name reported by the server is refused.
-- [ ] A connection redirected with `PGHOSTADDR` is refused, although the configured host is `127.0.0.1`.
+- [ ] If `PGHOSTADDR` is set, even to a local address, the command refuses without contacting any server.
+- [ ] If the configured host is `localhost`, the connection uses `127.0.0.1` without looking up the name.
+- [ ] Independently of this, the check of the actual address still refuses a connection that was really redirected.
 - [ ] An empty, non-local, unsupported or unreadable `hostaddr` is refused.
 - [ ] If the server cannot be reached, the command refuses, and a second fake server confirms that no other server was tried.
 - [ ] No rows are added after any refusal, and a failure while adding rows undoes everything.
@@ -1818,6 +1824,7 @@ All these tests use only `subtrack_test`. The expected data and the special case
 These steps add data to the development database.
 
 - [ ] **Checkpoint 2:** V3 has passed for Group 7, and the human developer has explicitly approved running the seed command on the development database. The approval of the migration does not include this.
+- [ ] After this approval and directly before step 1, the complete login check from V6 ("Confirm that the database is running again", step 3) ended with exit code `0`. Steps 1 to 4 are run in the same terminal, with no other command in between. If a new terminal is opened, repeat the login check there and start again with step 1. If Claude runs the commands, the login check and steps 1 to 4 are run in one call, and step 1 runs only if the exit code is `0`.
 
 Run steps 1 to 4 in the same terminal, because later steps use the variables from earlier ones.
 
@@ -1997,6 +2004,7 @@ Select-String -Path README.md -Pattern 'alembic' | ForEach-Object { "$($_.LineNu
 **Safety and behavior**
 
 - [ ] For both commands, the README says that they check for the database name `subtrack` and the connection host `127.0.0.1` or `localhost`, and that `POSTGRES_DB` and `POSTGRES_HOST` must keep their example values.
+- [ ] For both commands, the README says that they refuse to connect if `PGHOSTADDR` is set, and that they always connect to `127.0.0.1`.
 - [ ] It says that the port is not checked, and that the checks do not guarantee that the PostgreSQL server is physically on this computer if a local port forward is used. It never claims that the commands can reach only a database on this computer.
 - [ ] It says that the commands are intended only for the local development database, are not safe for remote databases, and must not be used while the port in `POSTGRES_PORT` is forwarded to another server.
 - [ ] It explains that a refusal names the failed check and changes nothing, that there is no option to skip the checks, and that they must not be bypassed.

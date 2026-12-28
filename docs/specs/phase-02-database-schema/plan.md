@@ -10,7 +10,7 @@
 - **Group 4:** plan approved on 2026-12-27, including the revision ID `0001`. The migration file was generated, reviewed and separately approved on 2026-12-28. This approval does not authorize Group 5 or any later group. Applying the migration to the development database needs a separate approval in Group 7.
 - **Group 5:** plan approved on 2026-12-27. It was revised afterwards, and the revised plan was approved on 2026-12-27. These approvals covered only the documentation. The implementation was approved separately on 2026-12-28. During its review, a security correction was found necessary: refusing `PGHOSTADDR` and always connecting to `127.0.0.1`. The correction, including the matching changes to this plan and to V6, was approved separately and implemented on 2026-12-28. The checks for Group 5 passed on 2026-12-28. `test_rebuild.py` was written, but it has not been run, and the review required before its first run has not taken place. Both follow in Group 7. These approvals do not authorize Group 6, Group 7, applying the migration, adding seed data or any later implementation.
 - **Group 6:** plan approved on 2026-12-27, after it was expanded and revised, including the tests M5a and M5b. This approval covered only the documentation. The following steps were each approved separately and completed on 2026-12-28: writing the tests, a correction that makes failed schema comparisons list every difference, checking that the test files load, and running the tests for V3, V4 and V5. M1, M2 and M5a run a downgrade in `subtrack_test`, so they were approved and run separately from the other tests of V3. The human developer compared `expected_schema.py` with the requirements and confirmed that it matches. All 200 tests passed on 2026-12-28, and the migration needed no correction. These approvals do not authorize Group 7, applying the migration to the development database `subtrack`, adding seed data or any later implementation.
-- **Group 7:** plan approved on 2026-12-27. Step 5 was revised afterwards to specify the order of the tests, and the revised step was approved on 2026-12-27. This covers only the documentation. Implementing the group, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) each need their own approval.
+- **Group 7:** plan approved on 2026-12-27. Step 5 was revised afterwards to specify the order of the tests, and the revised step was approved on 2026-12-27. This covers only the documentation. Implementing the group, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) each need their own approval. The connection rules were revised afterwards: both commands refuse `PGHOSTADDR` before connecting and always connect to `127.0.0.1`. This revision was approved on 2026-12-28 and covers only the documentation.
 - **Group 8:** plan approved on 2026-12-27, after it was expanded and revised. This covers only the documentation. The changes to `README.md` described in this group have not been made and follow only after Groups 1 to 7.
 
 **Needs fresh approval:** An approval above does not cover later revisions. No approved group currently has unapproved revisions.
@@ -106,7 +106,9 @@ The last two rows show why the check is needed. The environment variable `PGHOST
 
 ### Proposed approach
 
-After connecting, the command checks the open Psycopg connection:
+Before connecting, the command refuses if `PGHOSTADDR` is set, not even allowing a local address. It then always connects to `127.0.0.1`, so `localhost` is not looked up. Otherwise, another server could receive the login before the connection is refused.
+
+After connecting, the command independently checks the open Psycopg connection:
 
 1. If `has_hostaddr()` is not true, refuse.
 2. Read `info.hostaddr`. If this raises a Psycopg error, refuse.
@@ -132,7 +134,10 @@ These tests are in `test_seed_target.py` and need no PostgreSQL. They run the co
 | Wrong host, including `0.0.0.0` and `127.0.0.1.example.com` | Refused without connecting |
 | Server cannot be reached | Refused, with only one server tried |
 | Server reports another database name | Refused, nothing added |
-| Host is `127.0.0.1`, but `PGHOSTADDR` leads to a fake server on `127.0.0.2` | Refused, nothing added, and the fake server confirms that it was contacted |
+| Host is `127.0.0.1`, but `PGHOSTADDR` leads to a fake server on `127.0.0.2` | Refused without connecting. The fake server confirms that it was not contacted |
+| `PGHOSTADDR` is set to `127.0.0.1` | Refused without connecting |
+| Configured host is `localhost` | Connects to `127.0.0.1` without looking up the name |
+| The check before connecting is switched off in the test, and the connection is really redirected to `127.0.0.2` | Refused by the address check, nothing added |
 | `hostaddr` is empty, not local, unsupported or raises an error (simulated) | Refused, nothing added |
 | Adding rows fails | Everything is undone, exit code `1` |
 | Environment variables name another target | The approved target stays the same, and the command refuses |
@@ -753,7 +758,7 @@ When the command stops, the exit code is `1`. The message describes the problem 
 
 The command `alembic upgrade head` follows the settings and does not check its target. Looking at the settings beforehand is not enough, because a variable such as `PGHOSTADDR` can redirect the connection. The development database is therefore migrated with `python -m app.migrate_development`:
 
-1. Open a connection with the same function as the seed command. It performs steps 1 to 5 from section 4.1: the settings, the configured target, one connection, the database name reported by PostgreSQL and the actual address (`hostaddr`).
+1. Open a connection with the same function as the seed command. It performs steps 1 to 5 from section 4.1: the settings, the configured target including the refusal of `PGHOSTADDR`, one connection to `127.0.0.1`, the database name reported by PostgreSQL and the actual address (`hostaddr`).
 2. Pass this open connection to Alembic, which runs `upgrade head`. `env.py` already supports this from Group 2. It then uses only this connection and does not load the settings.
 3. Run Alembic's `check` through the same connection. It confirms that the models and the database match.
 4. Commit once. If any step fails, undo everything and end with exit code `1`.
@@ -940,7 +945,7 @@ According to the four steps in Group 7, a repetition with nothing to apply shoul
 
 The README explains for the migration command and the seed command:
 
-- Before they change anything, they check that the database is named `subtrack` and that the connection host is `127.0.0.1` or `localhost`.
+- Before they change anything, they check that the database is named `subtrack` and that the connection host is `127.0.0.1` or `localhost`. They refuse to connect if the variable `PGHOSTADDR` is set, and they always connect to `127.0.0.1`.
 - **These checks do not guarantee that the PostgreSQL server is physically on this computer.** The port is not checked. With a local port forward, a port on this computer leads to a server on another one. If the database there is also named `subtrack`, the checks can pass, and the command would change that database.
 - The commands are intended only for the local development database from this project's Docker setup. They are not safe for remote databases and must not be used while the port in `POSTGRES_PORT` is forwarded to another server.
 - If a check fails, the command refuses, changes nothing and names the failed check. It has no option to skip the checks.
@@ -996,7 +1001,7 @@ It also explains:
 | Problem | Solution in the README |
 |---|---|
 | `No module named alembic` | Install the backend packages again |
-| The migration or seed command refuses its target | Compare `POSTGRES_DB` and `POSTGRES_HOST` in `.env` with `.env.example`. Then check whether a variable in the terminal overrides them, with the command below. A new terminal removes variables that were set only in the old one |
+| The migration or seed command refuses its target | Compare `POSTGRES_DB` and `POSTGRES_HOST` in `.env` with `.env.example`. Then check whether a variable in the terminal overrides them, with the command below. A new terminal removes variables that were set only in the old one. `PGHOSTADDR` must not be set at all |
 | The migration or seed command cannot reach the database | Start Docker Desktop and the database |
 | The connection is lost while the migration or seed command is running | The result is uncertain. Inspect the state of the database as described above before trying again |
 | The migration command fails for another reason | The changes were undone. Do not run a downgrade and do not delete the database |

@@ -7,6 +7,7 @@
 - **R6:** `sent_at` is explicitly marked as optional. Approved on 2026-12-27.
 - **R17:** new whitespace rule for `password_hash`, `name` and `service_name`, and its explanation. Approved on 2026-12-27.
 - **D19:** new decision for `GENERATED ALWAYS AS IDENTITY`, and the reference to it in section 3.1. Approved on 2026-12-27.
+- **Section 4.1, steps 2 and 3:** the command refuses to connect if `PGHOSTADDR` is set, and it always connects to `127.0.0.1`. Approved on 2026-12-28.
 
 **Roadmap phase:** Phase 2 – Database Design and Implementation
 
@@ -299,8 +300,8 @@ The configuration is only checked and never decides what is safe. The command pe
 | Step | Action | If it fails |
 |---|---|---|
 | 1 | Load the existing `Settings` object once | Stop without connecting |
-| 2 | Compare the configuration with the approved target: `settings.postgres_db` is exactly the approved database name, and `settings.postgres_host` is exactly one of the approved hosts | Stop without connecting |
-| 3 | Open one connection with the same `Settings` object | Stop without trying another database |
+| 2 | Compare the configuration with the approved target: `settings.postgres_db` is exactly the approved database name, and `settings.postgres_host` is exactly one of the approved hosts. Also verify that the environment variable `PGHOSTADDR` is not set, not even to a local address | Stop without connecting |
+| 3 | Open one connection with the same settings, but always to the address `127.0.0.1`, even if the configured host is `localhost` | Stop without trying another database |
 | 4 | Verify that PostgreSQL reports the approved name for the connected database | Close the connection without writing |
 | 5 | Verify that the peer address of the actual client socket is `127.0.0.1` or `::1` | Close the connection without writing |
 | 6 | Add all seed data through this same connection in one transaction | Undo everything |
