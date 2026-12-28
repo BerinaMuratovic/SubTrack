@@ -81,6 +81,8 @@ class FakePostgres:
         # Used only with a database name: subtrack_test does not exist yet.
         self.test_database_is_missing = False
         self.refuse_login = False
+        # Close the connection after receiving COMMIT, without an answer.
+        self.close_on_commit = False
         # Each received command, and whether it arrived inside a transaction.
         self.commands: list[tuple[str, bool]] = []
         self._running = threading.Event()
@@ -113,6 +115,21 @@ class FakePostgres:
         self._listener.close()
         for client in self._clients:
             client.close()
+
+    def disconnect_clients(self) -> None:
+        """End all open connections at once, but keep listening.
+
+        Closing the sockets, as in stop, is not enough. Python keeps a socket open
+        while another thread is still reading from it. After shutdown alone, that
+        thread can still receive data on Windows.
+        """
+        for client in self._clients:
+            with suppress(OSError):
+                client.shutdown(socket.SHUT_RDWR)
+            # Separate, so that the socket is also closed if shutdown fails. detach
+            # gives up Python's control, so that closing works at once.
+            with suppress(OSError):
+                socket.close(client.detach())
 
     def _accept(self) -> None:
         while True:
@@ -186,7 +203,9 @@ class FakePostgres:
                 query = body.rstrip(b"\x00")
                 self._record(query, state)
                 command = query.split()[0].upper()
-                if command in (b"BEGIN", b"ROLLBACK"):
+                if command == b"COMMIT" and self.close_on_commit:
+                    return
+                if command in (b"BEGIN", b"COMMIT", b"ROLLBACK"):
                     state = b"T" if command == b"BEGIN" else b"I"
                     reply = message(b"C", command + b"\x00")
                 elif command in (b"CREATE", b"DROP"):  # These return no rows.
