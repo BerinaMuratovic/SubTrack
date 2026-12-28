@@ -8,6 +8,7 @@
 - **R17:** new whitespace rule for `password_hash`, `name` and `service_name`, and its explanation. Approved on 2026-12-27.
 - **D19:** new decision for `GENERATED ALWAYS AS IDENTITY`, and the reference to it in section 3.1. Approved on 2026-12-27.
 - **Section 4.1, steps 2 and 3:** the command refuses to connect if `PGHOSTADDR` is set, and it always connects to `127.0.0.1`. Approved on 2026-12-28.
+- **Section 4.1, step 6 and scope:** an unconfirmed commit is reported as an uncertain result, and the protection also applies to the migration command. Approved on 2026-12-28.
 
 **Roadmap phase:** Phase 2 – Database Design and Implementation
 
@@ -300,17 +301,29 @@ The configuration is only checked and never decides what is safe. The command pe
 | Step | Action | If it fails |
 |---|---|---|
 | 1 | Load the existing `Settings` object once | Stop without connecting |
-| 2 | Compare the configuration with the approved target: `settings.postgres_db` is exactly the approved database name, and `settings.postgres_host` is exactly one of the approved hosts. Also verify that the environment variable `PGHOSTADDR` is not set, not even to a local address | Stop without connecting |
+| 2 | Compare the configuration with the approved target, in this order. First, `settings.postgres_db` is exactly the approved database name. Second, `settings.postgres_host` is exactly one of the approved hosts. Third, no environment variable is set whose name starts with `PG`. This includes `PGHOSTADDR`, even with a local address, and `PGOPTIONS`. The first check that fails stops the command and is named in the message. All three must pass before a connection is created | Stop without connecting |
 | 3 | Open one connection with the same settings, but always to the address `127.0.0.1`, even if the configured host is `localhost` | Stop without trying another database |
 | 4 | Verify that PostgreSQL reports the approved name for the connected database | Close the connection without writing |
 | 5 | Verify that the peer address of the actual client socket is `127.0.0.1` or `::1` | Close the connection without writing |
-| 6 | Add all seed data through this same connection in one transaction | Undo everything |
+| 6 | Add all seed data through this same connection in one transaction. Directly before the commit, verify that this transaction is still open and has not failed. Then send `COMMIT` once | It depends on when the failure occurs, as described below the table |
+
+For a failure in step 6, four cases are distinguished. Pressing `Ctrl+C` counts as a failure in each of them:
+
+- **Before `COMMIT` is sent:** The command rolls the transaction back, so nothing is saved. If the connection is lost at this point, PostgreSQL discards the open transaction itself.
+- **The transaction has ended unexpectedly, or its state is not clear, directly before the commit:** The command does not send `COMMIT`. It reports the outcome as uncertain, because it does not know how the transaction ended.
+- **After `COMMIT` has been sent, but before PostgreSQL has confirmed it:** The outcome is uncertain. PostgreSQL has saved either all of the seed data or none of it, and a rollback is no longer possible. The command reports the outcome as uncertain, and claims neither that the data was saved nor that it was undone. It does not log in again or repeat the step.
+- **After PostgreSQL has confirmed `COMMIT`:** The data is saved. If a later step fails, such as closing the connection or showing the report, the command says that the data was saved but that it did not finish normally. It never says that anything was undone.
+
+If the command cannot tell whether `COMMIT` was sent, it treats the outcome as uncertain.
 
 - There are no default values, no fallback to another database and no option to skip the checks.
-- A rejected command explains which check failed and ends with exit code `1`. A successful command ends with exit code `0`.
-- Messages never contain the username, the password, a connection address or a rejected value. Database errors are reported only by their type.
+- A rejected command explains which check failed and ends with exit code `1`. A successful command ends with exit code `0`. Every failure ends with exit code `1`, also if it occurs after the data was saved. The message then says so.
+- The only exception is `Ctrl+C` while Python is still loading the command or is already ending it. The command cannot catch it at these moments, so neither the exit code `1` nor a message of the command is guaranteed. While Python is loading, no connection has been opened and nothing has been changed. While Python is ending, the command has already reported its result.
+- Messages never contain the username, the password, a connection address or a rejected value. Database errors are reported only by their type. The command never prints the original message or the traceback of an error that it catches. The same applies to log messages and warnings of the libraries: the command shows only the name of the library, the severity and the type of the error or warning. Logging is not switched off.
+- A warning or error that a library only logs before the commit is confirmed is shown as information and does not stop the command. After the confirmed commit, it counts as a step that failed later.
 - The checks belong to the command. The function that adds the rows receives an open connection, so the tests can use it with `subtrack_test` without an exception in the command.
 - Tests cover an allowed target, each rejected check, the absence of credentials in the output, and that changed environment variables cannot change the approved target.
+- The migration command for the development database, `python -m app.migrate_development`, uses steps 1 to 5 unchanged. Instead of adding seed data in step 6, it applies the migrations through the same connection in one transaction. The same check directly before the commit and the same rules for failures and messages apply.
 
 **Limitation:** Step 5 is an additional safeguard and does not prove where the server is physically located. If a local port is forwarded to another computer, the connection still appears to be local. If the database there is also named `subtrack`, every check passes. For this reason, the production database gets a different name in Phase 9. The port is not checked, so another local PostgreSQL server with a database named `subtrack` would also be accepted.
 

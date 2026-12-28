@@ -10,7 +10,7 @@
 - **Group 4:** plan approved on 2026-12-27, including the revision ID `0001`. The migration file was generated, reviewed and separately approved on 2026-12-28. This approval does not authorize Group 5 or any later group. Applying the migration to the development database needs a separate approval in Group 7.
 - **Group 5:** plan approved on 2026-12-27. It was revised afterwards, and the revised plan was approved on 2026-12-27. These approvals covered only the documentation. The implementation was approved separately on 2026-12-28. During its review, a security correction was found necessary: refusing `PGHOSTADDR` and always connecting to `127.0.0.1`. The correction, including the matching changes to this plan and to V6, was approved separately and implemented on 2026-12-28. The checks for Group 5 passed on 2026-12-28. `test_rebuild.py` was written, but it has not been run, and the review required before its first run has not taken place. Both follow in Group 7. These approvals do not authorize Group 6, Group 7, applying the migration, adding seed data or any later implementation.
 - **Group 6:** plan approved on 2026-12-27, after it was expanded and revised, including the tests M5a and M5b. This approval covered only the documentation. The following steps were each approved separately and completed on 2026-12-28: writing the tests, a correction that makes failed schema comparisons list every difference, checking that the test files load, and running the tests for V3, V4 and V5. M1, M2 and M5a run a downgrade in `subtrack_test`, so they were approved and run separately from the other tests of V3. The human developer compared `expected_schema.py` with the requirements and confirmed that it matches. All 200 tests passed on 2026-12-28, and the migration needed no correction. These approvals do not authorize Group 7, applying the migration to the development database `subtrack`, adding seed data or any later implementation.
-- **Group 7:** plan approved on 2026-12-27. Step 5 was revised afterwards to specify the order of the tests, and the revised step was approved on 2026-12-27. This covers only the documentation. Implementing the group, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) each need their own approval. The connection rules were revised afterwards: both commands refuse `PGHOSTADDR` before connecting and always connect to `127.0.0.1`. This revision was approved on 2026-12-28 and covers only the documentation.
+- **Group 7:** plan approved on 2026-12-27. Step 5 was revised afterwards to specify the order of the tests, and the revised step was approved on 2026-12-27. This covers only the documentation. Implementing the group, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) each need their own approval. The connection rules were revised afterwards: both commands refuse `PGHOSTADDR` before connecting and always connect to `127.0.0.1`. This revision was approved on 2026-12-28 and covers only the documentation. The group was revised again: the upgrade and Alembic's check share one tested transaction, failures before and during the commit are distinguished, and the test order and protection were clarified. This revision was approved on 2026-12-28 and covers only the documentation.
 - **Group 8:** plan approved on 2026-12-27, after it was expanded and revised. This covers only the documentation. The changes to `README.md` described in this group have not been made and follow only after Groups 1 to 7.
 
 **Needs fresh approval:** An approval above does not cover later revisions. No approved group currently has unapproved revisions.
@@ -47,8 +47,8 @@ backend/
 │   ├── models.py                describes the six tables
 │   └── seed.py                  checks the target and adds sample data
 └── tests/
-    ├── conftest.py              modified: pytester, and fake server for the tests of both commands
-    ├── fake_postgres.py         modified: address, database name, refused login, missing database, recording and COMMIT
+    ├── conftest.py              modified: pytester
+    ├── fake_postgres.py         modified: address, database name, refused login, missing database, recording, COMMIT and dropped connections
     ├── safe_test_database.py    opens checked connections for the database tests
     ├── test_connection_checks.py  tests the protection without PostgreSQL
     ├── test_migrate_development.py  tests the migration command without PostgreSQL
@@ -58,6 +58,7 @@ backend/
         ├── conftest.py          prepares subtrack_test
         ├── expected_schema.py   describes the schema required by the specification
         ├── helpers.py           valid sample rows and the check for expected errors
+        ├── test_apply_migrations.py  tests the migration function
         ├── test_isolation.py
         ├── test_rebuild.py      proves that a failed rebuild is undone
         ├── test_migrations.py
@@ -106,7 +107,7 @@ The last two rows show why the check is needed. The environment variable `PGHOST
 
 ### Proposed approach
 
-Before connecting, the command refuses if `PGHOSTADDR` is set, not even allowing a local address. It then always connects to `127.0.0.1`, so `localhost` is not looked up. Otherwise, another server could receive the login before the connection is refused.
+Before connecting, the command refuses if any environment variable is set whose name starts with `PG`. This includes `PGHOSTADDR`, even with a local address. Other variables, such as `PGOPTIONS`, could change how PostgreSQL behaves in this session. The message may contain the name of the variable, but never its value. It then always connects to `127.0.0.1`, so `localhost` is not looked up. Otherwise, another server could receive the login before the connection is refused.
 
 After connecting, the command independently checks the open Psycopg connection:
 
@@ -130,19 +131,29 @@ These tests are in `test_seed_target.py` and need no PostgreSQL. They run the co
 |---|---|
 | Approved database and host, with a fake server on `127.0.0.1` | Rows are added, exit code `0` |
 | A required setting is missing | Refused without connecting |
-| Wrong database name, including `subtrack_test` and `SubTrack` | Refused without connecting |
+| Wrong database name, including `subtrack_test` and `SubTrack` | Refused without connecting, with exactly the message below the table |
+| Wrong database name, wrong host and a `PG*` variable at the same time | Refused without connecting. The message names only the database name. After the name is corrected, it names the host, and after the host is corrected, the `PG*` variable |
 | Wrong host, including `0.0.0.0` and `127.0.0.1.example.com` | Refused without connecting |
 | Server cannot be reached | Refused, with only one server tried |
+| Server refuses the login (its error contains the username) | Refused, nothing added, and a safe message without the username |
 | Server reports another database name | Refused, nothing added |
 | Host is `127.0.0.1`, but `PGHOSTADDR` leads to a fake server on `127.0.0.2` | Refused without connecting. The fake server confirms that it was not contacted |
 | `PGHOSTADDR` is set to `127.0.0.1` | Refused without connecting |
+| Another `PG*` variable is set, such as `PGOPTIONS` or `PGSERVICE` | Refused without connecting, and its value is not shown |
 | Configured host is `localhost` | Connects to `127.0.0.1` without looking up the name |
 | The check before connecting is switched off in the test, and the connection is really redirected to `127.0.0.2` | Refused by the address check, nothing added |
 | `hostaddr` is empty, not local, unsupported or raises an error (simulated) | Refused, nothing added |
-| Adding rows fails | Everything is undone, exit code `1` |
+| Adding rows fails, or the command notices a lost connection before the commit has started | Everything is undone, exit code `1`, and `COMMIT` was not sent |
+| The connection is lost before the commit, but the command notices it only during the commit | Exit code `1`. The message says that the result is uncertain |
+| An unexpected error occurs before the commit | Everything is undone, exit code `1`. Only the type of the error is shown |
+| The connection is lost after the server has received `COMMIT`, but before it confirms it | Exit code `1`. The message says that the result is uncertain. It does not say that everything was undone or saved |
+| The check directly before the commit finds a failed transaction or a lost connection | `COMMIT` is not sent, exit code `1`, and the message says that everything was undone |
+| Directly before the commit, the transaction has ended unexpectedly or its state is not clear | `COMMIT` is not sent, exit code `1`, and the message says that the result is uncertain |
+| An error occurs after the confirmed commit | Exit code `1`. The message says that the changes were saved, and not that anything was undone |
+| `Ctrl+C` before, during or after the commit | Exit code `1`. The message says undone, uncertain or saved, in this order |
 | Environment variables name another target | The approved target stays the same, and the command refuses |
 
-Every refusal ends with exit code `1` and names the failed check. The output must not contain the username, password, address or rejected value.
+Every refusal ends with exit code `1` and names the failed check. The output must not contain the username, password, address or rejected value. For a wrong database name, the complete output of both commands is `Refused: POSTGRES_DB is not the approved database name. Nothing was changed.`
 
 On macOS, `127.0.0.2` is not available by default, so the redirection test may need an extra setup step there.
 
@@ -446,7 +457,7 @@ The test is written in this group, but runs for the first time in Group 7, befor
 
 **Database tests in Group 6:** The tests of Group 6 may use and rebuild `subtrack_test` as soon as part A has passed in Group 5 and the database is confirmed to be running. They do not wait for the review above or for part B, and they do not include `test_rebuild.py`.
 
-**Required before the other database tests in Group 7:** Step 5 of Group 7 also runs `test_seed.py`, which uses `subtrack_test`, and the complete test suite, which includes the test of the failed rebuild. Before either of them runs, the following must be complete, in this order:
+**Required before the other database tests in Group 7:** Step 5 of Group 7 also runs `test_apply_migrations.py` and `test_seed.py`, which use `subtrack_test`, and the complete test suite, which includes the test of the failed rebuild. Before any of them runs, the following must be complete, in this order:
 
 1. Part A of "Test database" in V6 has passed.
 2. The human developer has reviewed the actual rebuild function, `env.py` and the migration code, as described above.
@@ -629,17 +640,18 @@ A test is not weakened to make it pass. If `expected_schema.py` itself is wrong,
 ### Steps
 
 1. Write the function that adds the sample data below, in `seed.py`. It receives an open connection and the sample data as input. The approved sample data is a read-only constant in `seed.py`. The command always uses this constant and has no option for other data. Only tests may supply a changed copy. The function only inserts missing rows, and it never updates, deletes, commits or rolls back. The order is users, categories, reminder rules, subscriptions, connections and notifications.
-2. Write the command `python -m app.seed` with the six steps from section 4.1 of the requirements. Only the command commits, once, after all rows have been added. On success, it prints how many rows it added to each table.
+2. Write the command `python -m app.seed` with the six steps from section 4.1 of the requirements. Only the command commits, once, after all rows have been added and the check directly before the commit has passed, as described in "Commit and failures of both commands". Only after PostgreSQL has confirmed the commit, it reports success and prints how many rows it added to each table.
 3. Write the command `python -m app.migrate_development`, as described below.
-4. Extend the fake server from Group 5 so that it also accepts `COMMIT`.
+4. Extend the fake server from Group 5 so that it also accepts `COMMIT`, or closes the connection after receiving it without an answer. Add a method that immediately disconnects all open connections, while the server keeps listening. The existing method `stop()` stays unchanged. It is not sufficient here, because Python keeps a socket open while another part of the server is still reading from it. For all other commands, the default behavior stays the same.
 5. Write the tests described below. Then perform the following in exactly this order. If anything fails, stop:
-   1. **Part A** of "Test database" in V6. It runs all tests that need no PostgreSQL, including `test_seed_target.py` and `test_migrate_development.py`.
+   1. **Part A** of "Test database" in V6. It runs all tests that need no PostgreSQL, including `test_seed_target.py` and `test_migrate_development.py`. Before its first run in this group, the human developer reviews the order of the steps in both versions of `test_only_the_own_port_can_be_reached` with Claude.
    2. **Review:** The human developer reviews the actual rebuild function, `env.py` and the migration code with Claude, as described in Group 5.
    3. **Part B** of "Test database" in V6. It runs only `test_rebuild.py`, which was written in Group 5 and is not one of the tests described below.
-   4. **Remaining Group 7 tests:** First the block at the start of V6, which repeats the tests of both commands without PostgreSQL. Then `test_seed.py`, which uses `subtrack_test`.
-   5. **Complete test suite.**
+   4. **Remaining Group 7 tests:** First `test_apply_migrations.py`, then `test_seed.py`. Both use `subtrack_test`.
+   5. **Complete test suite**, as described in V6 under "Complete test suite before checkpoint 1". The block in V8 cannot be used yet, because it counts rows in tables that the development database does not have before checkpoint 1.
+   6. **Refusing a wrong target**, as described in V6. It runs both real commands with a wrong database name and needs its own approval. It must pass before checkpoint 1.
 
-   In this group, no test that uses or rebuilds `subtrack_test` may run before part A has passed and the review is complete. `test_rebuild.py` is the first of them, and `test_seed.py` and the complete test suite follow only after part B has passed.
+   In this group, no test that uses or rebuilds `subtrack_test` may run before part A has passed and the review is complete. `test_rebuild.py` is the first of them. `test_apply_migrations.py`, `test_seed.py` and the complete test suite follow only after part B has passed.
 6. **Checkpoint 1 – migration:** Stop and ask for approval. Only then apply the migration to the development database and verify it with V3.
 7. **Checkpoint 2 – seed data:** Stop and ask for a separate approval. Only then run the seed command twice on the development database and verify it with V7.
 
@@ -750,6 +762,8 @@ The function calculates the original renewal date from the day on which the samp
 | The status of a sample notification was changed | It stays unchanged |
 | A sample notification was deleted, or its renewal date or days before were changed | The original is added again with its original renewal date. A changed row stays unchanged |
 
+**Never run the seed command twice at the same time.** The database has no unique rule for the markers. Two simultaneous runs could therefore both add a missing sample subscription. Later runs would then stop, because the marker exists twice.
+
 For the notification with the status `sent`, `sent_at` is 00:00 UTC on the day of the reminder, which is its renewal date minus the days before, with the explicit conversion shown above. This is always the day on which the subscription was created, so it never lies in the future.
 
 When the command stops, the exit code is `1`. The message describes the problem without showing an email or another stored value.
@@ -758,38 +772,176 @@ When the command stops, the exit code is `1`. The message describes the problem 
 
 The command `alembic upgrade head` follows the settings and does not check its target. Looking at the settings beforehand is not enough, because a variable such as `PGHOSTADDR` can redirect the connection. The development database is therefore migrated with `python -m app.migrate_development`:
 
-1. Open a connection with the same function as the seed command. It performs steps 1 to 5 from section 4.1: the settings, the configured target including the refusal of `PGHOSTADDR`, one connection to `127.0.0.1`, the database name reported by PostgreSQL and the actual address (`hostaddr`).
+1. Open a connection with the same function as the seed command. It performs steps 1 to 5 from section 4.1: the settings, the configured target including the refusal of every `PG*` variable, one connection to `127.0.0.1`, the database name reported by PostgreSQL and the actual address (`hostaddr`).
 2. Pass this open connection to Alembic, which runs `upgrade head`. `env.py` already supports this from Group 2. It then uses only this connection and does not load the settings.
-3. Run Alembic's `check` through the same connection. It confirms that the models and the database match.
-4. Commit once. If any step fails, undo everything and end with exit code `1`.
+3. Run Alembic's `check` through the same connection. It confirms that the models and the database match. If it succeeds, Alembic prints its own success message at this point, before the commit. `apply_migrations` therefore creates Alembic's `Config` object with a text buffer in memory as its `stdout`. The message goes into this buffer and is never shown, because the changes are not saved yet. The command reports the result itself in step 4. Python's normal output is not redirected.
+
+   Failures stay visible, because Alembic reports them as exceptions and not through this output. `apply_migrations` passes every exception on unchanged. Through an optional second argument, it tells the command whether the upgrade or `check` is running. The message names this step and the type of the error, such as `Failed during Alembic's check (AutogenerateDiffsDetected). Everything was undone.` It does not show Alembic's original message, which lists the differences.
+4. Check the transaction and commit once, as described below. Only after PostgreSQL has confirmed the commit, report that all checks passed, that the upgrade succeeded and that `check` found no new operations.
+
+Steps 2 and 3 are in one function, `apply_migrations(connection)` in `migrate_development.py`. It receives the open connection, and it never commits, rolls back or opens a connection. Before it calls Alembic, it refuses unless both of these are true:
+
+- `connection.in_transaction()` is true. Alembic checks the same value. If it were false, Alembic would commit the upgrade itself, before `check` has run.
+- Psycopg reports the transaction status `INTRANS`. In autocommit mode, SQLAlchemy can report a transaction although PostgreSQL saves every command immediately.
+
+The first query of the connection checks starts this transaction. The command does not end it before step 4.
+
+**Commit and failures of both commands:** One function in `seed.py` checks the transaction and commits. Both commands use it, so the rules are defined only once. It works in this order:
+
+1. Read the state of the transaction. The commit is allowed only if `connection.in_transaction()` is true and Psycopg reports `INTRANS`. No other database command runs between this check and the commit.
+2. Remember that the commit has started.
+3. Commit once.
+4. Directly after the commit has returned without an error, remember that it is confirmed.
+
+Only then does the command close the connection and report success.
+
+If the check in item 1 fails, `COMMIT` is not sent. This table applies only to this check, before the commit has started:
+
+| State | Meaning | Result |
+|---|---|---|
+| `INERROR` | A command in the transaction has failed | Everything is undone |
+| `UNKNOWN` | The connection was lost before the commit started | Everything is undone, because the command has not sent `COMMIT` |
+| `IDLE`, any other state, or no transaction in SQLAlchemy | The transaction has ended unexpectedly, or its state is not clear | Uncertain |
+
+Every failure ends with exit code `1`, except for `Ctrl+C` while Python is still loading the command or is already ending it, as described in section 4.1 of the requirements. The command also catches unexpected errors and `KeyboardInterrupt`, which Python raises for `Ctrl+C`. It shows only the type of an error, so that no connection details appear. The message depends on what the command has remembered:
+
+- **The commit has not started:** Everything is undone, also if the connection is lost. PostgreSQL saves nothing without a commit. The only exception is the uncertain result in the table above.
+- **The commit has started, but is not confirmed:** The result is always uncertain, for every type of error and for `Ctrl+C`. PostgreSQL has saved either everything or nothing. The command says this, does not claim that everything was undone, and does not log in again. The state that Psycopg reports now, such as `UNKNOWN`, and a rollback that ends without an error never change this result.
+- **The commit is confirmed:** The changes are saved. If a later step fails, the command says that the changes were saved but that it did not finish normally. If the normal output does not work, it tries to write this message to the error output.
+
+Only this function sends `COMMIT`. It stores both facts, "started" and "confirmed", where the failure handling of the command can still read them after an error or `Ctrl+C`.
+
+**Safe output:** A message contains only fixed texts written in our own code and the type of an error. The original message and the traceback of a caught error are never printed.
+
+Libraries can also write to the terminal by themselves, and their texts can contain the host, the username or a complete error message. Both commands therefore use one function in `seed.py` that protects these sources from before the settings are loaded until the connection is completely closed:
+
+- **Loggers `psycopg`, `sqlalchemy`, `alembic` and `pydantic_settings`:** Their handlers are replaced by a collector, and their `propagate` setting is temporarily `False`, so they pass nothing on to the root logger. For every existing logger below them, at every level, the handlers are temporarily removed and `propagate` is temporarily set to `True`, also if it was `False` before. Their messages therefore always reach the collector, and no other handler receives an original message. The root logger and all other loggers stay unchanged.
+- **Python warnings:** The function `warnings.showwarning` is replaced. The warning filters stay the same.
+- **Errors that Python reports by itself while it removes objects from memory:** The function `sys.unraisablehook` is replaced.
+
+The collector handles messages with the level `WARNING` or higher. It keeps only the name of the library or source, the severity and the type of the error or warning. If a log message contains no error, the type is left out. It never builds the original text, and it keeps no reference to the message, its arguments, the error or the traceback. The command shows each entry as a short note, such as `Note: sqlalchemy reported an error (OperationalError).` Logging is not switched off, and its levels stay the same.
+
+**Effect on the result:**
+
+| When the entry is collected | Effect |
+|---|---|
+| Before the commit has started | Information only. The command continues |
+| After the commit has started, but before it is confirmed | Information only. The result depends on the commit |
+| After the confirmed commit, until the connection is completely closed | Every entry leads to the message that the changes were saved but that the command did not finish normally, and to exit code `1` |
+
+If a library cannot continue, it raises an exception. This is handled as a failure, independently of any entry. The last row is necessary because SQLAlchemy only logs some errors that occur while a connection is closed.
+
+**If the collector itself fails:** The collector catches the error and remembers only that a message could not be processed. The command then shows the fixed text `Note: A library message could not be processed.` This counts like any other entry in the table above. The method `handleError` of Python's logging system is replaced, because it would print the original message and its arguments. The replaced functions for warnings and for errors in memory cleanup follow the same rule.
+
+**Restoring the configuration:** Before the function changes anything, it remembers the original handlers and the original `propagate` value of each of the four loggers and of every existing logger below them, and both replaced functions. All changes are made inside `try`. The `finally` block gives every one of these loggers its own original handlers and its own original `propagate` value back, and restores both functions. A logger that had `propagate=False` before therefore has it again afterwards. This also applies after an error, after `Ctrl+C` and if the setup is only partly complete. The notes are printed only afterwards.
+
+**Limitations:** Text that a compiled library writes directly to the terminal, without using Python, is not covered. Another `Ctrl+C` during the restoration can interrupt it. A handler that a library adds while the command is running would not be removed. The installed libraries do this only if SQLAlchemy's option `echo` is used, which this project does not use.
+
+**Lost connection that was not noticed:** Psycopg can still report `INTRANS` although the connection is already lost, because it notices the loss only when it uses the connection. The commit then starts and fails. The result is uncertain, even if `COMMIT` never reached PostgreSQL.
 
 **Why the target cannot change after the check:**
 
 - A PostgreSQL connection belongs to one server and one database for its whole lifetime.
-- The checks, the upgrade and the commit run in one transaction on this connection. If the connection is lost, the transaction is lost too. The command then stops and never connects again.
+- The checks, the upgrade and the commit run in one transaction on this connection. If the connection is lost before the commit is sent, the transaction is lost too. If it is lost during the commit, the result is uncertain. In both cases, the command stops and never logs in again.
 - Alembic receives the open connection, not an address, so it cannot connect to a different database.
 
-The approved database name and hosts remain constants in `seed.py`, as D18 requires. `migrate_development.py` uses them from there, so they are defined only once. The checks use `connection_checks.py` from Group 5. The approach in "Verifying the connection address" applies unchanged to both commands and to the test setup.
+The approved database name and hosts remain constants in `seed.py`, as D18 requires. The function that opens and checks the connection is also in `seed.py`. `migrate_development.py` uses the constants and this function from there, so they are defined only once. The checks use `connection_checks.py` from Group 5. The approach in "Verifying the connection address" applies unchanged to both commands. The test setup from Group 5 uses the same approach, but refuses only `PGHOSTADDR`.
 
 **Production in Phase 9:** The normal command `alembic upgrade head` keeps working with the settings and contains no development constants. Phase 9 can therefore migrate a production database with another name and define its own checks.
 
 ### Tests of both commands without PostgreSQL
 
-These tests are in `test_seed_target.py` and `test_migrate_development.py`. For the seed command, the table in "Verifying the connection address" applies. The migration command is tested with the same situations. The function that adds rows, or Alembic's part, is replaced, so that each test can prove whether it was called and with which connection.
+These tests are in `test_seed_target.py` and `test_migrate_development.py`. For the seed command, the table in "Verifying the connection address" applies. The migration command is tested with the same situations. The function that adds rows, or Alembic's `upgrade` and `check`, is replaced, so that each test can prove whether it was called and with which connection.
 
 In addition, both commands are tested as follows:
 
 - **Unreachable server:** The command refuses. A second fake server confirms that no other server was tried.
 - **Order:** The rows or the migration follow only after all checks, on the same connection that was checked. `COMMIT` is sent exactly once, at the end.
-- **Refusal or failure:** The server never receives `COMMIT`.
-- **Migration command:** If Alembic's `check` finds a difference, everything is undone.
+- **Refusal or failure before the commit:** The server never receives `COMMIT`.
+- **Connection lost during the commit:** The server receives `COMMIT` exactly once and closes the connection without an answer. The test confirms that Psycopg then reports `UNKNOWN`. The message still says that the result is uncertain, and the command does not connect again.
+- **Connection lost without being noticed:** After the rows or the migration have been added, the server disconnects the open connection with the new method from step 4, but keeps listening. The test confirms that Psycopg still reports `INTRANS` directly before the commit. The server receives no `COMMIT` and no second connection, but the message says that the result is uncertain.
+- **State after the commit has started:** The commit fails, once with a connection error and once with `KeyboardInterrupt`. For each of them, Psycopg afterwards reports `UNKNOWN`, `INERROR` and `IDLE`, one after another in separate tests, and a rollback ends without an error. In all six cases, the message says that the result is uncertain, and never that anything was undone or saved.
+- **Rollback by the command itself:** Adding the rows, or the migration, fails. The server receives and confirms `ROLLBACK`, and never receives `COMMIT`. The message says that everything was undone.
+- **Transaction directly before the commit:** The reported state is replaced only after the rows or the migration have been added. The real transaction stays open, so a missing check would send `COMMIT` and be noticed. In every case below, the server receives no `COMMIT`, and the command does not report success.
+  - **Failed:** Psycopg's reported state is replaced with `INERROR`. The command rolls back, and the server confirms `ROLLBACK`. The message says that everything was undone.
+  - **Lost:** The state reported to the check is replaced with `UNKNOWN`. The commit has not started, so the message says that everything was undone.
+  - **Ended unexpectedly:** The reported state is replaced with `IDLE`. The result is uncertain, because the command cannot see whether a commit or a rollback ended the transaction.
+  - **Unclear:** The reported state is replaced with `ACTIVE`. Separately, SQLAlchemy reports that no transaction is open. In both cases, the result is uncertain.
+- **Error after the confirmed commit:** Closing the connection fails, and separately showing the report fails. The server has received `COMMIT` exactly once. The message says that the changes were saved.
+- **Safe output:** These tests use invented values for the username, password, host, port, database name and error text. None of them may appear in the output:
+  - **Raw error:** Adding the rows, or the migration, fails with an error that contains all values, also in its original cause. The output shows only the type of the error and no traceback.
+  - **Real library messages:** Closing the Psycopg connection fails, so SQLAlchemy logs the error. Separately, cancelling a query fails, so Psycopg logs a warning. The output shows a note with the name of the library, the severity and the type of the error.
+  - **All protected sources:** Each protected logger, a logger below it, a Python warning and an error while an object is removed receive the values, including a traceback.
+  - **Existing handlers:** Before the command starts, the test adds its own handlers to the root logger, to a protected logger and to a logger below it. None of them receives a message from the protected loggers. A message from another logger still reaches the handler of the root logger.
+  - **Logger with `propagate=False`:** Before the command starts, a logger below each of the four protected loggers has its own handler and `propagate=False`. While the command is running, it logs a message that contains the values. The test confirms that the collector receives exactly one entry for this message, that the original handler receives nothing, and that the output shows only the safe note. Afterwards, the logger has its original handler and `propagate=False` again.
+  - **Control:** Without the protection, the same messages do contain the values. This proves that the test can notice them.
+  - **Entry before the commit:** A library logs a warning, and separately an error, but nothing fails. The command commits, shows the note and ends with exit code `0`.
+  - **Entry after the confirmed commit:** A library logs a warning, and separately an error, while the connection is closed. The message says that the changes were saved but that the command did not finish normally, and the exit code is `1`.
+  - **Entry together with a failure:** A library logs an error, and the command fails before the commit, and separately during the commit. The message says undone or uncertain, in this order.
+  - **Failure of the collector:** Processing a message fails with an error that contains the values, once before the commit and once after it is confirmed. The output shows only the fixed note, and the exit codes are `0` and `1`, in this order.
+  - **Restored configuration:** After a success, an error, `Ctrl+C` and a setup that is interrupted after only some loggers have been changed, the handlers, the levels, the warning filters and both replaced functions are the same as before. Each protected logger and each logger below it has its own original `propagate` value. The test uses loggers below the protected ones with `propagate=True` and with `propagate=False`.
+- **`Ctrl+C`:** The tests raise `KeyboardInterrupt` at four fixed moments:
+  - While the rows or the migration are being added: everything is undone, and no `COMMIT` was sent.
+  - After the commit has started, but before `COMMIT` is sent: the result is uncertain. The test knows that nothing was sent, but the command cannot know this.
+  - After the server has received `COMMIT`, but before the command has remembered the confirmation: the result is uncertain.
+  - After the confirmation has been remembered: the changes were saved.
+- **Migration command:** If Alembic's `check` finds a difference, everything is undone. The following is also tested:
+  - **Early success message:** The replaced `check` prints a success message with `print_stdout` of the supplied `Config` object, as the real one does, and the commit then fails. This message does not appear in the output. Separately, if the commit succeeds, only the command's own report appears, after the server has confirmed `COMMIT`.
+  - **Visible failures:** The upgrade fails, and separately `check` fails, each with an error that contains invented values. The message names the correct step and the type of the error, says that everything was undone and contains none of the values. The exit code is `1`.
+- **Missing transaction:** `apply_migrations` refuses a connection without an open transaction, and separately one in autocommit mode. In both cases, neither `upgrade` nor `check` is called.
 
-**Protection against the real port:** The settings for tests contain port 5432, which the development database also uses. A fixture in `conftest.py` therefore runs automatically before every test in these two files:
+**Protection against the real port:** The settings for tests contain port 5432, which the development database also uses. Each of these two files therefore has its own fixture, as in Group 5, which runs automatically before every test in the file:
 
-1. It starts a fake server and sets `POSTGRES_PORT` to its free port.
+1. It starts a fake server. With pytest's `monkeypatch`, it sets `POSTGRES_PORT` to the free port of this server and removes every variable whose name starts with `PG`.
 2. It makes every attempt to connect to a port that does not belong to the test fail before a connection is opened.
 
+**Test of this protection:** Each of the two files contains `test_only_the_own_port_can_be_reached`. It runs the complete command and follows the approved method from Group 5. The order is part of the protection. If one step fails, the test stops:
+
+1. Replace `psycopg.pq.PGconn` with the recorder from Group 5, and confirm that `psycopg.generators.pq.PGconn` is now this recorder. From here on, Psycopg cannot open a connection, even if the protection is broken.
+2. Find the active protection without requesting the fixture by name. The test therefore fails if the protection no longer starts automatically.
+3. Run the command with the port of the fake server. The recorder must be reached exactly once, and the protection must have blocked nothing.
+4. Only then, set `POSTGRES_PORT` to 5432 and afterwards to 15432, and run the command with each. The protection must block exactly one attempt each time, and the recorder must receive no further call.
+5. Confirm that every run ended with exit code `1`, that the function that adds rows or Alembic was never called, and that the fake server received no connection.
+
+The recorder and the function that finds the protection are imported from `test_connection_checks.py`, which stays unchanged.
+
 For the unreachable server, the test reserves a free port on which nothing answers. These tests also use only the invented credentials from Phase 1.
+
+**Environment variables:** The fixtures and tests in these two files change environment variables only with `monkeypatch`, never directly through `os.environ`. After each test, pytest then automatically restores the original values, also if the test fails. No variable is permanently changed or removed.
+
+### Tests of the migration function in `subtrack_test`
+
+These tests are in `tests/database/test_apply_migrations.py`. They call the real `apply_migrations` with the real `upgrade` and `check`. They read OIDs, the content of `alembic_version` and the transaction number in the same way as `test_rebuild.py`, which stays unchanged.
+
+Every connection comes from `open_connection` and leads only to `subtrack_test`. The test itself starts and ends the transaction. The downgrade, the upgrade and `check` all run inside it, and neither the test nor `apply_migrations` commits. Only the shared setup from Group 5 commits, when it rebuilds `subtrack_test` before the first test.
+
+Both tests start as follows:
+
+1. Open a checked connection and set a lock timeout of 5 seconds. This starts the transaction.
+2. Remember the OIDs of all tables, indexes and sequences, the content of `alembic_version` and the description of the six tables.
+3. Read the number of the transaction with `pg_current_xact_id()`.
+4. Run Alembic's downgrade to `base`. Confirm that none of the six tables exists, that `alembic_version` is empty, as in the development database before checkpoint 1, and that the transaction number is unchanged.
+
+**Success:**
+
+1. Call `apply_migrations`. It must end without an error.
+2. Confirm that the description of the six tables is the same as before, that they have new OIDs, that `alembic_version` contains exactly `0001`, that the transaction number is unchanged and that the status is still `INTRANS`.
+
+**Failure after a successful upgrade:**
+
+1. Create a table that the models do not contain.
+2. Call `apply_migrations`. It must pass on Alembic's error `AutogenerateDiffsDetected`, and the only difference must be the additional table.
+3. Confirm that the six tables exist with new OIDs and that the transaction number is unchanged. This proves that there was something to undo.
+
+**Rollback, at the end of both tests:**
+
+1. Roll back. While the connection is still open, confirm that it is no longer in a transaction, so that closing it cannot be the reason for the rollback.
+2. Close it and open a new checked connection.
+3. Confirm that `pg_xact_status()` reports `aborted` for the remembered transaction, that all OIDs and the content of `alembic_version` are the same as at the start, and that the additional table does not exist.
+
+If anything had been committed, the original tables would be gone, and their OIDs could not appear again.
+
+**Limitation:** The complete command accepts only `subtrack`, so its commit is tested only with a fake server. Checkpoint 1 is the first time that the complete command runs with PostgreSQL.
 
 ### Tests of the sample data in `subtrack_test`
 
@@ -845,9 +997,11 @@ For the recording in test 5, the function inserts the notifications one after an
 
 PostgreSQL can undo changes to tables, so a failed upgrade leaves the database as it was before. Stop, show the human developer the type of error and confirm the state of the database. Do not run a downgrade on the development database. A correction of the migration file follows the rules in Group 6 and needs a new approval.
 
-**Files created:** `backend/app/seed.py`, `backend/app/migrate_development.py`, `backend/tests/test_seed_target.py`, `backend/tests/test_migrate_development.py`, `backend/tests/database/test_seed.py`
+If the command reports an uncertain result, or that the changes were saved but that it did not finish normally, do not run it again. First, read the state of the database with step 4 of V3 for Group 7, and show it to the human developer.
 
-**Files modified:** `backend/tests/fake_postgres.py`, `backend/tests/conftest.py`
+**Files created:** `backend/app/seed.py`, `backend/app/migrate_development.py`, `backend/tests/test_seed_target.py`, `backend/tests/test_migrate_development.py`, `backend/tests/database/test_apply_migrations.py`, `backend/tests/database/test_seed.py`
+
+**Files modified:** `backend/tests/fake_postgres.py`
 
 **Checks:** V3 (only the part for Group 7), V6, V7
 
@@ -945,12 +1099,12 @@ According to the four steps in Group 7, a repetition with nothing to apply shoul
 
 The README explains for the migration command and the seed command:
 
-- Before they change anything, they check that the database is named `subtrack` and that the connection host is `127.0.0.1` or `localhost`. They refuse to connect if the variable `PGHOSTADDR` is set, and they always connect to `127.0.0.1`.
+- Before they change anything, they check that the database is named `subtrack` and that the connection host is `127.0.0.1` or `localhost`. They refuse to connect if a variable is set whose name starts with `PG`, such as `PGHOSTADDR`, and they always connect to `127.0.0.1`.
 - **These checks do not guarantee that the PostgreSQL server is physically on this computer.** The port is not checked. With a local port forward, a port on this computer leads to a server on another one. If the database there is also named `subtrack`, the checks can pass, and the command would change that database.
 - The commands are intended only for the local development database from this project's Docker setup. They are not safe for remote databases and must not be used while the port in `POSTGRES_PORT` is forwarded to another server.
 - If a check fails, the command refuses, changes nothing and names the failed check. It has no option to skip the checks.
-- Exit code `0` means success. Exit code `1` means that the command refused or failed. A refusal changes nothing, and a failure before the final commit is undone. The commit is the moment when PostgreSQL saves all changes.
-- **If the connection is lost during the commit, the result is uncertain.** PostgreSQL may have saved everything or nothing, although the command reports a failure. The message may not show when the connection was lost, so every connection lost while the command was running is treated this way. Before trying again, start the database and inspect its state:
+- Exit code `0` means success. Exit code `1` means that the command refused or failed. A refusal changes nothing, and a failure before the final commit is undone. In rare cases, the changes were saved but the command did not finish normally. The message then says so. The commit is the moment when PostgreSQL saves all changes.
+- **If the connection is lost or you press `Ctrl+C` during the commit, the result is uncertain.** The same applies whenever the command itself reports an uncertain result. PostgreSQL may have saved everything or nothing, although the command reports a failure. The message may not show when the connection was lost, so every connection lost while the command was running is treated this way. Before trying again, start the database and inspect its state:
   - **Migration command:** Run `alembic current`. The table above explains the result.
   - **Seed command:** Run this command, which only reads and shows how many of the two sample users exist:
 
@@ -1001,10 +1155,10 @@ It also explains:
 | Problem | Solution in the README |
 |---|---|
 | `No module named alembic` | Install the backend packages again |
-| The migration or seed command refuses its target | Compare `POSTGRES_DB` and `POSTGRES_HOST` in `.env` with `.env.example`. Then check whether a variable in the terminal overrides them, with the command below. A new terminal removes variables that were set only in the old one. `PGHOSTADDR` must not be set at all |
+| The migration or seed command refuses its target | Compare `POSTGRES_DB` and `POSTGRES_HOST` in `.env` with `.env.example`. Then check whether a variable in the terminal overrides them, with the command below. A new terminal removes variables that were set only in the old one. No variable whose name starts with `PG` may be set |
 | The migration or seed command cannot reach the database | Start Docker Desktop and the database |
 | The connection is lost while the migration or seed command is running | The result is uncertain. Inspect the state of the database as described above before trying again |
-| The migration command fails for another reason | The changes were undone. Do not run a downgrade and do not delete the database |
+| The migration command fails for another reason | Read the message. It says whether the changes were undone, were saved, or whether the result is uncertain. Do not run a downgrade and do not delete the database |
 | The seed command stops with a database error | Check with `alembic current` whether the tables have been created |
 | The seed command stops because of a marker or a sample user | Undo the change to the sample data. Do not change an account that is not a sample user |
 | The database tests cannot reach PostgreSQL | Start the database, or run only the tests without PostgreSQL |

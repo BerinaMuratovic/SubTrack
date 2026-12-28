@@ -11,9 +11,9 @@
 - **V3, the part for Group 5:** revised after the approval above. It now requires that part A of "Test database" in V6 has passed first. The revised instructions were approved on 2026-12-27. This part passed on 2026-12-28.
 - **V3, the part for Group 6:** revised after the approval above and expanded, including the tests M5a and M5b. The revised instructions were approved on 2026-12-27. That revision did not change the parts for Groups 4, 5 and 7. Running the tests was approved separately, and this part passed on 2026-12-28. These approvals do not authorize Group 7, applying the migration to the development database `subtrack`, adding seed data or any later implementation.
 - **V4 and V5:** instructions approved on 2026-12-27, after they were expanded together with Group 6. Running V4 and running V5 were each approved separately, and both passed on 2026-12-28. These approvals do not authorize Group 7, applying the migration to the development database `subtrack`, adding seed data or any later implementation.
-- **V3, the part for Group 7:** revised after the first approval of V3. It now uses the safe migration command and checks all six tables and the applied revision. The revised instructions were approved on 2026-12-27. Revised afterwards for the connection rules and the login check directly before the command. This revision was approved on 2026-12-28 and covers only the instructions.
-- **V6, the part for Group 7, and V7:** instructions approved on 2026-12-27. In V6, this part covers the seed command and the migration command. Revised afterwards for the connection rules and the login check directly before the command. The login check in V6 was also revised: it refuses every `PG*` variable before connecting and always connects to `127.0.0.1`. These revisions were approved on 2026-12-28 and cover only the instructions. The revised login check has not been run yet.
-- **V6, the part "Test database":** instructions approved on 2026-12-27, including the review of the port protection before part A runs for the first time. This approval did not cover the implementation of Group 5 or the review of the rebuild function that part B requires. The implementation was approved separately on 2026-12-28. Part A was revised to require that a redirected connection is refused without contacting the unintended server, and this revision was approved on 2026-12-28. Part A passed on 2026-12-28. The review for part B has not taken place, and part B has not been run. These approvals do not authorize Group 6, Group 7, applying the migration, adding seed data or any later implementation.
+- **V3, the part for Group 7:** revised after the first approval of V3. It now uses the safe migration command and checks all six tables and the applied revision. The revised instructions were approved on 2026-12-27. Revised afterwards for the connection rules and the login check directly before the command. This revision was approved on 2026-12-28 and covers only the instructions. Revised again to check all relevant files and to describe an uncertain result. This revision was approved on 2026-12-28 and covers only the instructions.
+- **V6, the part for Group 7, and V7:** instructions approved on 2026-12-27. In V6, this part covers the seed command and the migration command. Revised afterwards for the connection rules and the login check directly before the command. The login check in V6 was also revised: it refuses every `PG*` variable before connecting and always connects to `127.0.0.1`. These revisions were approved on 2026-12-28 and cover only the instructions. The revised login check has not been run yet. Revised again with tests of the migration function and of failures during the commit, and with stop conditions for the seed command. This revision was approved on 2026-12-28 and covers only the instructions.
+- **V6, the part "Test database":** instructions approved on 2026-12-27, including the review of the port protection before part A runs for the first time. This approval did not cover the implementation of Group 5 or the review of the rebuild function that part B requires. The implementation was approved separately on 2026-12-28. Part A was revised to require that a redirected connection is refused without contacting the unintended server, and this revision was approved on 2026-12-28. Part A passed on 2026-12-28. The review for part B has not taken place, and part B has not been run. These approvals do not authorize Group 6, Group 7, applying the migration, adding seed data or any later implementation. The order for Group 7 was revised afterwards, and a block that repeated tests of part A was removed. This revision was approved on 2026-12-28 and covers only the instructions.
 - **V8:** instructions approved on 2026-12-27, after they were expanded and revised together with Group 8.
 
 The approvals for Group 7 cover only the documentation. Implementing the group, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) each need their own approval.
@@ -1137,24 +1137,33 @@ The migration has been applied only to `subtrack_test`. Applying it to the devel
 
 ### Group 7 – Apply to the development database
 
-Continue only when all tests from Group 6 and the automated tests in V6 and V7 pass.
+Continue only when all tests from Group 6 and the automated tests in V6 and V7 pass, and "Refusing a wrong target" in V6 has passed after the last change to the files listed in step 1.
 
 **Step 1 – Preliminary checks.** These commands change nothing:
 
 ```powershell
-git status --short -- backend/migrations backend/app/models.py
+git status --short -- backend/app backend/migrations backend/alembic.ini backend/tests
 git log --oneline -- backend/migrations/versions/0001_create_schema.py
 Get-ChildItem Env: | Where-Object { $_.Name -like 'POSTGRES_*' -or $_.Name -like 'PG*' } | Select-Object -ExpandProperty Name
 cd backend
 .\.venv\Scripts\python.exe -m alembic heads
 .\.venv\Scripts\python.exe -c "from app.config import Settings; s = Settings(); print(s.postgres_db == 'subtrack' and s.postgres_host in ('127.0.0.1', 'localhost'))"
 cd ..
-docker compose exec db psql -U subtrack -d subtrack -c "\dt"
-$applicationTables = docker compose exec -T db psql -U subtrack -d subtrack -At -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('users', 'categories', 'subscriptions', 'reminder_rules', 'subscription_reminder_rules', 'reminder_notifications');"
-$versionTable = docker compose exec -T db psql -U subtrack -d subtrack -At -c "SELECT to_regclass('public.alembic_version') IS NOT NULL;"
+# Runs one reading query. A failed query never looks like an empty result.
+function Read-Database($query) {
+    $global:LASTEXITCODE = 'not run'
+    $result = docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U subtrack -d subtrack -At -c $query
+    if ($LASTEXITCODE -ne 0) { return 'query failed' }
+    if (-not $result) { return '(none)' }
+    $result -join ', '
+}
+$tableNames = Read-Database "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1;"
+$applicationTables = Read-Database "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('users', 'categories', 'subscriptions', 'reminder_rules', 'subscription_reminder_rules', 'reminder_notifications');"
+$versionTable = Read-Database "SELECT to_regclass('public.alembic_version') IS NOT NULL;"
+"Tables: $tableNames"
 "Existing application tables: $applicationTables"
 if ($versionTable -eq 't') {
-    $versionRows = docker compose exec -T db psql -U subtrack -d subtrack -At -c "SELECT count(*) FROM public.alembic_version;"
+    $versionRows = Read-Database "SELECT count(*) FROM public.alembic_version;"
     "alembic_version exists. Number of rows: $versionRows"
 } elseif ($versionTable -eq 'f') {
     "alembic_version does not exist."
@@ -1165,50 +1174,88 @@ if ($versionTable -eq 't') {
 
 `to_regclass` returns `NULL` instead of an error if a table does not exist. The rows of `alembic_version` are therefore counted only if the table exists.
 
-- [ ] `git status` shows nothing, and `git log` shows the commit with the migration file that the human developer approved and that the tests used.
+- [ ] `git status` shows nothing, so all these files are committed. `git log` shows the commit with the migration file that the human developer approved and that the tests used.
+- [ ] The tests in V6 and V7 passed after the last change to these files.
 - [ ] No name of a `POSTGRES_*` or `PG*` variable appears. The command shows only names, never values. If a name appears, stop and clarify it.
 - [ ] `alembic heads` shows only `0001 (head)`.
 - [ ] The comparison of the settings prints `True`. It does not show the settings.
 - [ ] `Existing application tables` shows `0`, so none of the six tables exists.
 - [ ] Either `alembic_version` does not exist, or it exists and contains `0` rows. Both are correct. Alembic normally creates this table when it applies the first migration, but generating the migration in Group 4 may already have created it. If it contains a row, stop, because a migration is already recorded.
-- [ ] `\dt` shows no other table. If neither table exists, it reports that it found none.
+- [ ] `Tables` shows only `alembic_version`, or `(none)` if this table does not exist either.
+- [ ] `query failed` appears nowhere. If it appears, stop.
 
 These checks can find mistakes early, but they do not prove which database will be used. The command in step 3 proves this itself.
 
 **Step 2 – Checkpoint 1.** Stop here:
 
 - [ ] The human developer has explicitly approved applying the migration to the development database. This approval does not include the seed data.
-- [ ] After this approval and directly before step 3, the complete login check from V6 ("Confirm that the database is running again", step 3) ended with exit code `0`. Step 3 is run in the same terminal, with no other command in between. If a new terminal is opened, repeat the login check there first. If Claude runs the commands, the login check and step 3 are run in one call, and step 3 runs only if the exit code is `0`.
+- [ ] After this approval, the complete login check from V6 ("Confirm that the database is running again", step 3) ended with exit code `0`. Step 3 is run in the same terminal, because it uses `$loginCheck` from this check. If a new terminal is opened, repeat the login check there first. If Claude runs the commands, the login check and step 3 are run in one call.
+- [ ] Step 3 runs a new login check itself, directly before the migration command. The result of an earlier login check never allows the migration.
 
 **Step 3 – Apply the migration:**
 
 ```powershell
-cd backend
-.\.venv\Scripts\python.exe -m app.migrate_development
-$migrationExitCode = $LASTEXITCODE
-cd ..
-"Exit code: $migrationExitCode"
+$newLoginCode = 'not run'
+$migrationExitCode = 'not run'
+$global:LASTEXITCODE = 'not run'
+$identity = docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U subtrack -d subtrack -At -c 'SELECT current_database()::text, system_identifier::text, (extract(epoch FROM pg_postmaster_start_time()) * 1000000)::bigint::text FROM pg_control_system()'
+$identityExitCode = $LASTEXITCODE
+$identity = "$identity".Trim()
+Push-Location backend
+try {
+    if ($identityExitCode -eq 0 -and $identity -and $loginCheck) {
+        $global:LASTEXITCODE = 'not run'
+        .\.venv\Scripts\python.exe -c $loginCheck $identity
+        $newLoginCode = $LASTEXITCODE
+    }
+    if ($newLoginCode -eq 0) {
+        $global:LASTEXITCODE = 'not run'
+        .\.venv\Scripts\python.exe -m app.migrate_development
+        $migrationExitCode = $LASTEXITCODE
+    }
+} finally {
+    Pop-Location
+}
+"Exit code of the new login check: $newLoginCode"
+"Exit code of the migration: $migrationExitCode"
+if ($migrationExitCode -eq 'not run') { "Stop. The migration command was not run." }
 ```
 
-The command refuses to connect if `PGHOSTADDR` is set, and always connects to `127.0.0.1`. It then checks the database name reported by PostgreSQL and the actual address (`hostaddr`). It then runs the upgrade and Alembic's `check` through this same connection, in one transaction. V6 tests this behavior.
+The command refuses to connect if any `PG*` variable is set, including `PGHOSTADDR`, and always connects to `127.0.0.1`. It then checks the database name reported by PostgreSQL and the actual address (`hostaddr`). It then runs the upgrade and Alembic's `check` through this same connection, in one transaction. V6 tests this behavior.
 
-- [ ] The exit code is `0`, and the command reports that all checks passed, that the upgrade succeeded and that `check` found no new operations.
-- [ ] If the exit code is `1`, work stopped. No downgrade was run on the development database.
+- [ ] Both exit codes are `0`, and the command reports that all checks passed, that the upgrade succeeded and that `check` found no new operations.
+- [ ] If one of the exit codes is not `0`, work stopped. No downgrade was run on the development database.
+- [ ] If the command reported that the changes were saved but that it did not finish normally, it was not run again. Step 4 was used to read the state, and the human developer decides how to continue.
+- [ ] If the command reported an uncertain result, it was not run again. Step 4 was used only to read the state. If none of the six tables exists and no revision is recorded, nothing was saved. If all six tables and the revision `0001` exist, everything was saved. Any other state is unexpected. In every case, the human developer decides how to continue.
 
 **Step 4 – Verify the result.** These commands only read:
 
 ```powershell
-docker compose exec -T db psql -U subtrack -d subtrack -At -c "SELECT version_num FROM alembic_version;"
-docker compose exec db psql -U subtrack -d subtrack -c "\dt"
-foreach ($table in 'users', 'categories', 'subscriptions', 'reminder_rules', 'subscription_reminder_rules', 'reminder_notifications') {
-    docker compose exec -T db psql -U subtrack -d subtrack -c "\d $table"
+# The same function as in step 1, in case a new terminal was opened.
+function Read-Database($query) {
+    $global:LASTEXITCODE = 'not run'
+    $result = docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U subtrack -d subtrack -At -c $query
+    if ($LASTEXITCODE -ne 0) { return 'query failed' }
+    if (-not $result) { return '(none)' }
+    $result -join ', '
 }
-docker compose exec -T db psql -U subtrack -d subtrack -At -c "SELECT (SELECT count(*) FROM users) + (SELECT count(*) FROM categories) + (SELECT count(*) FROM subscriptions) + (SELECT count(*) FROM reminder_rules) + (SELECT count(*) FROM subscription_reminder_rules) + (SELECT count(*) FROM reminder_notifications);"
+$revision = Read-Database "SELECT version_num FROM alembic_version;"
+$tableNames = Read-Database "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1;"
+$rowCount = Read-Database "SELECT (SELECT count(*) FROM users) + (SELECT count(*) FROM categories) + (SELECT count(*) FROM subscriptions) + (SELECT count(*) FROM reminder_rules) + (SELECT count(*) FROM subscription_reminder_rules) + (SELECT count(*) FROM reminder_notifications);"
+foreach ($table in 'users', 'categories', 'subscriptions', 'reminder_rules', 'subscription_reminder_rules', 'reminder_notifications') {
+    $global:LASTEXITCODE = 'not run'
+    docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U subtrack -d subtrack -c "\d $table"
+    "Exit code for ${table}: $LASTEXITCODE"
+}
+"Applied revision: $revision"
+"Tables: $tableNames"
+"Rows in all six tables: $rowCount"
 ```
 
-- [ ] The applied revision is exactly `0001`.
-- [ ] `\dt` shows the six tables and Alembic's own table `alembic_version`. Before step 3, the same database had none of the six tables, so the command changed the intended database.
-- [ ] The last command prints `0`, so all six tables are still empty.
+- [ ] `Applied revision` shows exactly `0001`.
+- [ ] `Tables` shows the six tables and Alembic's own table `alembic_version`. Before step 3, the same database had none of the six tables, so the command changed the intended database.
+- [ ] `Rows in all six tables` shows `0`, so they are still empty.
+- [ ] Every exit code is `0`, and `query failed` appears nowhere. The only exception is reading the state after an uncertain result: if nothing was saved, the six tables do not exist, so their descriptions and the number of rows cannot be read.
 - [ ] The columns, types, required columns and default values of all six tables match R1 to R6. Every `id` shows `generated always as identity`.
 - [ ] Each table also shows the following:
 
@@ -1418,25 +1465,17 @@ Read-only checks afterwards showed:
 
 ## V6 – Protection of the databases
 
-Stop the database first, to show that these tests do not need it:
-
-```powershell
-docker compose stop db
-cd backend
-.\.venv\Scripts\python.exe -m pytest -v tests/test_connection_checks.py tests/test_seed_target.py tests/test_migrate_development.py
-cd ..
-docker compose up -d --wait
-```
+Part A below runs all tests that need no PostgreSQL. This includes the tests of the seed command and the migration command as soon as they exist.
 
 **Test database**
 
 **Purpose:** Part A confirms with fake servers that the protection from Group 5 works before any test empties `subtrack_test`. Part B confirms with PostgreSQL that a failed rebuild is undone.
 
-| Stage | Block at the start of V6 | Part A | Part B |
-|---|---|---|---|
-| End of Group 5, before any database test runs | No, because two of its test files do not exist yet | Yes | No |
-| Group 7, before checkpoint 1 | Yes | Yes | Yes |
-| Group 9 | Yes | Yes | Yes |
+| Stage | Part A | Part B |
+|---|---|---|
+| End of Group 5, before any database test runs | Yes | No |
+| Group 7, before checkpoint 1 | Yes | Yes |
+| Group 9 | Yes | Yes |
 
 **Order**
 
@@ -1446,8 +1485,9 @@ docker compose up -d --wait
   1. Part A passes.
   2. The human developer reviews the actual rebuild function, `env.py` and the migration code with Claude.
   3. Part B passes. It runs only `test_rebuild.py`.
-  4. The remaining Group 7 tests pass: first the block at the start of V6, then `test_seed.py`.
-  5. The complete test suite runs. It includes `test_rebuild.py` and `test_seed.py` again.
+  4. The remaining Group 7 tests pass: first `test_apply_migrations.py`, then `test_seed.py`.
+  5. The complete test suite runs, as described in "Complete test suite before checkpoint 1". It includes all three database test files of Group 7 again.
+  6. After a separate approval, both real commands refuse a wrong target, as described in "Refusing a wrong target".
 
   In Group 7, no test that uses or rebuilds `subtrack_test` may run before items 1 and 2 are complete.
 
@@ -1461,6 +1501,8 @@ docker compose up -d --wait
 **Part A – Protection, without PostgreSQL**
 
 **Prerequisite – review before the first run.** Before part A runs for the first time, the human developer must have reviewed with Claude the order of the steps in both tests of the port protection: `test_only_the_fake_server_port_can_be_reached` and `test_protection_stays_active_in_nested_session`. Neither test may run before this review.
+
+**In Group 7,** the same review is required for `test_only_the_own_port_can_be_reached` in `test_seed_target.py` and `test_migrate_development.py`, before part A runs with these files for the first time.
 
 This block runs all tests that need no database, including the 33 tests from Phase 1, because Group 5 changes files that they use. It runs them only if the database has really stopped. The data is kept:
 
@@ -1493,7 +1535,7 @@ If the tests fail, the block still tries to start the database. After `Ctrl+C`, 
 
 **Confirm that the database is running again**
 
-Do this after **every** run: successful, failed, interrupted, or if the database did not stop. Do it also after the block at the start of V6. If the window was closed, first open a new terminal in the project folder.
+Do this after **every** run: successful, failed, interrupted, or if the database did not stop. If the window was closed, first open a new terminal in the project folder.
 
 **Step 1 – Return to the root folder.** This also works from `backend`:
 
@@ -1623,6 +1665,7 @@ An interrupted run does not count as a result. Repeat the complete block after t
 
 - [ ] The block shows `The database has stopped.` and the exit code `0` for the tests.
 - [ ] All tests pass, including all 33 tests from Phase 1, and none are skipped.
+- [ ] In Groups 7 and 9, the output lists tests from `test_connection_checks.py`, `test_seed_target.py` and `test_migrate_development.py`. Part A gives no error if one of these files is missing.
 - [ ] Afterwards, the readiness check and the login check both ended with the exit code `0`.
 - [ ] For every point below, Claude has named the test that proves it, and the human developer has reviewed this list.
 
@@ -1723,46 +1766,207 @@ The remaining points apply to the seed command and to the migration command. "Th
 **Protection against the real port**
 
 - [ ] Before every test of these commands, a fixture automatically starts a fake server and uses its port instead of 5432.
-- [ ] An attempt to connect to a port that does not belong to the test fails before a connection is opened. One test proves this.
+- [ ] An attempt to connect to a port that does not belong to the test fails before a connection is opened. `test_only_the_own_port_can_be_reached` proves this for each command. It replaces the real connection first, and tries port 5432 and another port only after the port of the fake server.
 
 **Configuration**
 
 - [ ] The approved database and host are accepted.
-- [ ] A missing setting, a wrong database name and a wrong host are refused without connecting.
+- [ ] A missing setting, a wrong database name and a wrong host are refused without connecting. The database name is checked first, then the host, and then the `PG*` variables. All of these checks are complete before a connection is created.
 - [ ] Environment variables cannot change the approved target.
 
 **Connection**
 
 - [ ] Another database name reported by the server is refused.
-- [ ] If `PGHOSTADDR` is set, even to a local address, the command refuses without contacting any server.
+- [ ] If `PGHOSTADDR` is set, even to a local address, the command refuses without contacting any server. The same applies to every other `PG*` variable, tested with `PGOPTIONS` and `PGSERVICE`.
 - [ ] If the configured host is `localhost`, the connection uses `127.0.0.1` without looking up the name.
 - [ ] Independently of this, the check of the actual address still refuses a connection that was really redirected.
 - [ ] An empty, non-local, unsupported or unreadable `hostaddr` is refused.
 - [ ] If the server cannot be reached, the command refuses, and a second fake server confirms that no other server was tried.
 - [ ] No rows are added after any refusal, and a failure while adding rows undoes everything.
+- [ ] A refused login ends with exit code `1` and a safe message without the username.
 
 **Order and commit**
 
 - [ ] The change starts only after all checks have passed, and it uses the same connection that was checked.
 - [ ] `COMMIT` is sent exactly once, after the change is complete.
-- [ ] After a refusal or a failure, the server has received no `COMMIT`.
+- [ ] After a refusal or a failure before the commit, the server has received no `COMMIT`.
+- [ ] If the connection is lost after the server has received `COMMIT`, the command reports an uncertain result. It does not claim that everything was undone or saved, and it does not connect again.
+- [ ] Success is reported only after the server has confirmed `COMMIT`. Alembic's own success message, which it prints before the commit, does not appear. A failed upgrade and a failed `check` are still reported, with the name of the step and the type of the error.
+- [ ] Directly before the commit, both commands require an open transaction with the state `INTRANS`. Otherwise, no `COMMIT` is sent and success is not reported.
+- [ ] If the command notices a failed transaction or a lost connection before the commit has started, the message says that everything was undone. If the transaction has ended unexpectedly or its state is not clear, the message says that the result is uncertain.
+- [ ] After the commit has started and until it is confirmed, every failure is reported as uncertain, including `Ctrl+C`. Neither the state reported by Psycopg, such as `UNKNOWN`, nor a rollback without an error changes this. This also applies if the connection was lost earlier without being noticed.
+- [ ] If an error occurs after the confirmed commit, the command ends with exit code `1` and says that the changes were saved. It never says that they were undone.
+- [ ] After `Ctrl+C`, the message is correct before, during and after the commit.
 - [ ] The migration command gives Alembic the checked connection, and Alembic does not load the settings.
 - [ ] If Alembic's `check` finds a difference, the migration command undoes everything.
 
+**Migration function in `subtrack_test`**
+
+Run these tests only after part B has passed:
+
+```powershell
+$testExitCode = 'not run'
+Push-Location backend
+try {
+    .\.venv\Scripts\python.exe -m pytest -v tests/database/test_apply_migrations.py
+    $testExitCode = $LASTEXITCODE
+} finally {
+    Pop-Location
+}
+"Exit code of the tests: $testExitCode"
+```
+
+- [ ] The exit code is `0`, all tests pass and none are skipped.
+- [ ] `apply_migrations` refuses a connection without an open transaction and one in autocommit mode, before Alembic is called. `test_migrate_development.py` proves this without PostgreSQL.
+- [ ] The upgrade and Alembic's `check` succeed in one transaction, and its number does not change.
+- [ ] If `check` finds an additional table after a successful upgrade, a rollback restores the original tables with the same OIDs and the same content in `alembic_version`.
+
 **Output**
 
-- [ ] Success ends with exit code `0`, and every refusal with `1` and the name of the failed check.
+- [ ] Success ends with exit code `0`. Every refusal ends with `1` and the name of the failed check, and every other failure with `1`. The only exception is `Ctrl+C` while Python is still loading the command or is already ending it. This exception is a documented limitation and is not tested.
+- [ ] For an unexpected error, only its type is shown. If it occurs during the upgrade or Alembic's `check`, the message also names this step. Neither the original message nor a traceback appears.
 - [ ] The output contains no username, password, address or rejected value.
+- [ ] Messages of Psycopg, SQLAlchemy, Alembic and Pydantic Settings, Python warnings and errors while objects are removed appear only as a note with the source, the severity and, if there is one, the type. Without the protection, the same test finds the hidden values.
+- [ ] Existing handlers of the root logger, of the protected loggers and of the loggers below them receive no original message from these libraries. Other loggers keep working.
+- [ ] The message of a logger below a protected logger reaches the collector and not its original handler, also if this logger originally has `propagate=False`.
+- [ ] A warning or error that is only logged before the commit does not stop the command. After the confirmed commit, every such entry leads to exit code `1` and the message that the changes were saved but that the command did not finish normally.
+- [ ] A library message never changes the result "undone" or "uncertain".
+- [ ] If the collector itself fails, only a fixed note appears.
+- [ ] The previous configuration of logging and warnings is restored after a success, an error, `Ctrl+C` and an only partly completed setup. This includes the original `propagate` value of every protected logger and of every logger below it.
+
+**Complete test suite before checkpoint 1**
+
+```powershell
+$tableQuery = "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1;"
+$suiteExitCode = 'not run'
+$global:LASTEXITCODE = 'not run'
+$tablesBefore = docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U subtrack -d subtrack -At -c $tableQuery
+$beforeExitCode = $LASTEXITCODE
+Push-Location backend
+try {
+    .\.venv\Scripts\python.exe -m pytest
+    $suiteExitCode = $LASTEXITCODE
+} finally {
+    Pop-Location
+}
+$global:LASTEXITCODE = 'not run'
+$tablesAfter = docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U subtrack -d subtrack -At -c $tableQuery
+$afterExitCode = $LASTEXITCODE
+$queriesSucceeded = ($beforeExitCode -eq 0) -and ($afterExitCode -eq 0)
+$onlyVersionTable = (($tablesBefore -join ', ') -ceq 'alembic_version') -and (($tablesAfter -join ', ') -ceq 'alembic_version')
+"Exit code of the tests: $suiteExitCode"
+"Exit codes of the queries: $beforeExitCode, $afterExitCode"
+"Tables before: $($tablesBefore -join ', ')"
+"Tables after:  $($tablesAfter -join ', ')"
+"All conditions met: $(($suiteExitCode -eq 0) -and $queriesSucceeded -and $onlyVersionTable)"
+```
+
+- [ ] The exit code of the tests is `0`, all tests pass and none are skipped.
+- [ ] Both exit codes of the queries are `0`. If a query failed, the check has not passed. An empty result of a failed query does not prove anything about the database.
+- [ ] Before and after the tests, the development database contains only `alembic_version`.
+- [ ] `All conditions met` shows `True`.
+
+**Refusing a wrong target**
+
+This needs its own approval. In Group 7, it runs after the complete test suite and before checkpoint 1. It is repeated in Group 9.
+
+It runs both real commands with a wrong database name. For additional safety, `POSTGRES_PORT` leads to a small listener on this computer that only counts connections. Even if the refusal did not work, the commands would reach this listener and not PostgreSQL, so neither `subtrack` nor `subtrack_test` could be changed.
+
+**What this check proves:** The commands refuse every `PG*` variable, but not `POSTGRES_*` variables, because their settings may come from them. Setting `POSTGRES_DB` and `POSTGRES_PORT` is therefore not itself a reason for a refusal. The block stops at the beginning if a `POSTGRES_*` or `PG*` variable is already defined, so no `PG*` variable can cause the refusal either. The commands load the settings and then check the database name before anything else. The block compares the complete output with the message for a wrong database name, so a refusal for any other reason does not pass.
+
+Before the commands run, a control connection is opened and closed. The listener must notice it. Both variables apply only to this terminal and are removed afterwards:
+
+```powershell
+$expectedMessage = 'Refused: POSTGRES_DB is not the approved database name. Nothing was changed.'
+$seedExitCode = 'not run'
+$migrationExitCode = 'not run'
+$seedOutput = @()
+$migrationOutput = @()
+$controlNoticed = $false
+$noConnection = $false
+$definedNames = @(Get-ChildItem Env: | Where-Object { $_.Name -like 'POSTGRES_*' -or $_.Name -like 'PG*' })
+if ($definedNames.Count -eq 0) {
+    $previousPreference = $ErrorActionPreference
+    $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+    Push-Location backend
+    try {
+        # With "Stop", PowerShell would end the block at the first line of error output.
+        $ErrorActionPreference = 'Continue'
+        $listener.Start()
+        $listenerPort = $listener.LocalEndpoint.Port
+        $client = [System.Net.Sockets.TcpClient]::new('127.0.0.1', $listenerPort)
+        $client.Close()
+        Start-Sleep -Milliseconds 200
+        if ($listener.Pending()) {
+            $listener.AcceptTcpClient().Close()
+            $controlNoticed = -not $listener.Pending()
+        }
+        if ($controlNoticed) {
+            $env:POSTGRES_DB = 'another_database'
+            $env:POSTGRES_PORT = "$listenerPort"
+            # 2>&1 adds the error output to the normal output. Every line becomes plain text.
+            $global:LASTEXITCODE = 'not run'
+            $seedOutput = @(.\.venv\Scripts\python.exe -m app.seed 2>&1 | ForEach-Object { "$_" })
+            $seedExitCode = $LASTEXITCODE
+            $global:LASTEXITCODE = 'not run'
+            $migrationOutput = @(.\.venv\Scripts\python.exe -m app.migrate_development 2>&1 | ForEach-Object { "$_" })
+            $migrationExitCode = $LASTEXITCODE
+            Start-Sleep -Milliseconds 200
+            $noConnection = -not $listener.Pending()
+        }
+    } finally {
+        Remove-Item Env:POSTGRES_DB, Env:POSTGRES_PORT -ErrorAction SilentlyContinue
+        $listener.Stop()
+        Pop-Location
+        $ErrorActionPreference = $previousPreference
+    }
+} else {
+    "Stop. A POSTGRES_* or PG* variable is already defined in this terminal. Use a new terminal."
+}
+$bothRefused = ($seedExitCode -eq 1) -and ($migrationExitCode -eq 1)
+# Exactly one line each. Any additional line, also an empty one, makes the check fail.
+$seedIsExact = ($seedOutput.Count -eq 1) -and ($seedOutput[0] -ceq $expectedMessage)
+$migrationIsExact = ($migrationOutput.Count -eq 1) -and ($migrationOutput[0] -ceq $expectedMessage)
+$bothNameTheCheck = $seedIsExact -and $migrationIsExact
+$valueIsHidden = (($seedOutput + $migrationOutput) -join ' ') -notmatch 'another_database'
+"Seed command:"
+$seedOutput
+"Migration command:"
+$migrationOutput
+"Exit codes: $seedExitCode, $migrationExitCode"
+"Control connection noticed: $controlNoticed"
+"Both refused the database name: $bothNameTheCheck"
+"No connection was opened: $noConnection"
+"All conditions met: $($controlNoticed -and $noConnection -and $bothRefused -and $bothNameTheCheck -and $valueIsHidden)"
+```
+
+- [ ] The human developer approved this check before it ran.
+- [ ] `Control connection noticed` shows `True`. Otherwise, the commands were not run and the check has not passed.
+- [ ] Both exit codes are `1`.
+- [ ] `Both refused the database name` shows `True`. The complete output of each command is exactly the message for a wrong database name, so no other check caused the refusal.
+- [ ] `No connection was opened` shows `True`.
+- [ ] The value `another_database` appears nowhere in the normal output or the error output. The block captures both.
+- [ ] `All conditions met` shows `True`.
+
+**Limitation:** The listener notices only connections to its own port. The automated tests in part A additionally block every other port and prove that this refusal happens without connecting.
 
 ## V7 – Seed data
 
 ### Automated tests
 
 ```powershell
-cd backend
-.\.venv\Scripts\python.exe -m pytest -v tests/database/test_seed.py
-cd ..
+$testExitCode = 'not run'
+Push-Location backend
+try {
+    .\.venv\Scripts\python.exe -m pytest -v tests/database/test_seed.py
+    $testExitCode = $LASTEXITCODE
+} finally {
+    Pop-Location
+}
+"Exit code of the tests: $testExitCode"
 ```
+
+- [ ] The exit code is `0`, all tests pass and none are skipped.
 
 All these tests use only `subtrack_test`. The expected data and the special cases are listed in Group 7 of `plan.md`.
 
@@ -1824,86 +2028,225 @@ All these tests use only `subtrack_test`. The expected data and the special case
 These steps add data to the development database.
 
 - [ ] **Checkpoint 2:** V3 has passed for Group 7, and the human developer has explicitly approved running the seed command on the development database. The approval of the migration does not include this.
-- [ ] After this approval and directly before step 1, the complete login check from V6 ("Confirm that the database is running again", step 3) ended with exit code `0`. Steps 1 to 4 are run in the same terminal, with no other command in between. If a new terminal is opened, repeat the login check there and start again with step 1. If Claude runs the commands, the login check and steps 1 to 4 are run in one call, and step 1 runs only if the exit code is `0`.
+- [ ] `git status --short -- backend/app backend/migrations backend/alembic.ini backend/tests` shows nothing, and the tests in V6 and V7 passed after the last change to these files.
+- [ ] After this approval, steps 1 to 4 are run in the same terminal, with no other command in between. Steps 2 and 3 each run a new login check directly before the seed command, and run this command only if the exit code is `0`. The result of an earlier login check never counts. If a new terminal is opened, start again with step 1. If Claude runs the commands, steps 1 to 4 are run in one call.
 
 Run steps 1 to 4 in the same terminal, because later steps use the variables from earlier ones.
 
-**Step 1.** Store the query for all six tables, and run it once before the seed command. For each table, it shows the number of rows and a fingerprint, which is a short value calculated from all contents. If any value in the table changes, the fingerprint changes too:
+**Step 1.** Store the query for all six tables, and run it once before the seed command. For each table, it shows the number of rows and a fingerprint, which is a short value calculated from all contents. If any value in the table changes, the fingerprint changes too. The step also defines the login check for steps 2 and 3. Its Python code is the same as in V6. If one of them is changed, change the other one too. The result is accepted only if it has exactly one correctly formatted line for each of the six tables:
 
 ```powershell
+# $true in Group 7. Use $false only when this check is repeated in Group 9.
+$firstTime = $true
+
 $tables = 'users', 'categories', 'subscriptions', 'reminder_rules', 'subscription_reminder_rules', 'reminder_notifications'
+$expectedCounts = 'users|2', 'categories|4', 'subscriptions|6', 'reminder_rules|3', 'subscription_reminder_rules|5', 'reminder_notifications|4'
 $parts = foreach ($table in $tables) {
     "SELECT '$table', count(*), coalesce(md5(string_agg(t::text, '|' ORDER BY t::text)), '-') FROM $table t"
 }
 $countQuery = ($parts -join ' UNION ALL ') + ' ORDER BY 1;'
-$initialCounts = docker compose exec -T db psql -U subtrack -d subtrack -At -c $countQuery
+
+# The same Python code as in step 3 of "Confirm that the database is running again" in V6.
+$loginCheck = @'
+import os
+import sys
+from sqlalchemy import text
+from app.config import Settings
+from app.database import create_database_engine
+
+IDENTITY = (
+    'SELECT current_database()::text, system_identifier::text, '
+    '(extract(epoch FROM pg_postmaster_start_time()) * 1000000)::bigint::text '
+    'FROM pg_control_system()'
+)
+
+def main(expected_identity):
+    in_terminal = {name.upper() for name in os.environ}
+    if in_terminal & {name.upper() for name in Settings.model_fields}:
+        return 2, 'A setting is also defined in this terminal. Use a new terminal.'
+    if any(name.startswith('PG') for name in in_terminal):
+        return 2, 'A PG* variable is defined in this terminal. Remove it first.'
+    try:
+        settings = Settings()
+    except Exception:
+        return 2, 'The settings are missing or invalid.'
+    names = (settings.postgres_user, settings.postgres_db)
+    if settings.postgres_host not in ('127.0.0.1', 'localhost') or names != ('subtrack', 'subtrack'):
+        return 2, 'POSTGRES_HOST, POSTGRES_USER or POSTGRES_DB is not the intended value.'
+    try:
+        local = settings.model_copy(update={'postgres_host': '127.0.0.1'})
+        with create_database_engine(local).connect() as connection:
+            answer = connection.execute(text('SELECT 1')).scalar_one()
+            actual = tuple(connection.execute(text('SELECT current_user, current_database()')).one())
+            identity = '|'.join(connection.exec_driver_sql(IDENTITY).one())
+            driver = connection.connection.driver_connection
+            is_local = driver.info.hostaddr in ('127.0.0.1', '::1')
+            port_reported = driver.pgconn.port != b''
+            same_port = port_reported and driver.info.port == settings.postgres_port
+            used_password = driver.pgconn.used_password
+    except Exception as error:
+        return 3, 'The login or a query failed: ' + type(error).__name__
+    if answer != 1 or actual != ('subtrack', 'subtrack'):
+        return 4, 'The result, the user or the database is not the intended one.'
+    if not is_local or not same_port or not used_password:
+        return 4, 'The address or port is not the intended one, or no password was used.'
+    if identity != expected_identity:
+        return 5, 'The identity does not match the server in the container.'
+    return 0, 'SELECT 1 succeeded, and the identity matches the server in the container.'
+
+code, message = main(sys.argv[1])
+print(message)
+sys.exit(code)
+'@
+
+# Runs a new login check and returns its exit code, or 'not run'.
+function Invoke-LoginCheck {
+    $global:LASTEXITCODE = 'not run'
+    $identity = docker compose exec -T db psql -X -U subtrack -d subtrack -At -c 'SELECT current_database()::text, system_identifier::text, (extract(epoch FROM pg_postmaster_start_time()) * 1000000)::bigint::text FROM pg_control_system()'
+    $identityExitCode = $LASTEXITCODE
+    $identity = "$identity".Trim()
+    if ($identityExitCode -ne 0 -or -not $identity) {
+        Write-Host "The identity could not be read from the container. The login check was not run."
+        return 'not run'
+    }
+    $global:LASTEXITCODE = 'not run'
+    Push-Location backend
+    try {
+        $message = .\.venv\Scripts\python.exe -c $loginCheck $identity
+    } finally {
+        Pop-Location
+    }
+    Write-Host "Login check: $message"
+    $LASTEXITCODE
+}
+
+# Returns the six lines, or nothing if the query failed or the result is malformed.
+function Read-TableCounts {
+    $global:LASTEXITCODE = 'not run'
+    $lines = @(docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U subtrack -d subtrack -At -c $countQuery)
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "The query failed."
+        return
+    }
+    # Exactly three fields: a name, a whole number, and "-" or 32 hexadecimal characters.
+    $pattern = '\A[a-z_]+\|(0|[1-9][0-9]*)\|(-|[0-9a-f]{32})\z'
+    $malformed = @($lines | Where-Object { $_ -cnotmatch $pattern })
+    if ($lines.Count -ne 6 -or $malformed.Count -ne 0) {
+        Write-Host "The result is malformed."
+        return
+    }
+    # Six lines with the same sorted names as the six tables contain each name exactly once.
+    $actualNames = $lines | ForEach-Object { ($_ -split '\|')[0] } | Sort-Object
+    if (($actualNames -join ';') -cne (($tables | Sort-Object) -join ';')) {
+        Write-Host "The result does not contain exactly the six expected tables."
+        return
+    }
+    $lines
+}
+
+# Keeps only the table names and the numbers of rows, without the fingerprints.
+function Get-CountsText($lines) {
+    ($lines | ForEach-Object { ($_ -split '\|')[0..1] -join '|' } | Sort-Object) -join ';'
+}
+
+$firstLoginCode = 'not run'
+$secondLoginCode = 'not run'
+$firstExitCode = 'not run'
+$secondExitCode = 'not run'
+$firstCounts = @()
+$secondCounts = @()
+$countsAreExpected = $false
+$mayRepeat = $false
+
+$initialCounts = @(Read-TableCounts)
+$filledTables = @($initialCounts | Where-Object { ($_ -split '\|')[1] -cne '0' })
+$mayStart = ($initialCounts.Count -eq 6) -and ((-not $firstTime) -or ($filledTables.Count -eq 0))
+"Before the first run:"
+$initialCounts
+"May start: $mayStart"
 ```
 
-**Step 2.** Run the command for the first time, save its exit code and count the rows. PowerShell replaces `$LASTEXITCODE` whenever another program runs, so it is saved immediately:
+V8 also uses `$countQuery` from this step. If step 1 is run only for V8, the value of `May start` has no meaning.
+
+**Step 2.** If step 1 allows it, run a new login check and, directly afterwards, the command for the first time. Then save its exit code, count the rows and decide whether the second run is allowed. PowerShell replaces `$LASTEXITCODE` whenever another program runs, so it is saved immediately. It is set to `not run` beforehand, so that an old value is never mistaken for a success:
 
 ```powershell
-cd backend
-.\.venv\Scripts\python.exe -m app.seed
-$firstExitCode = $LASTEXITCODE
-cd ..
-$firstCounts = docker compose exec -T db psql -U subtrack -d subtrack -At -c $countQuery
+if ($mayStart) {
+    $firstLoginCode = Invoke-LoginCheck
+    if ($firstLoginCode -eq 0) {
+        cd backend
+        $global:LASTEXITCODE = 'not run'
+        .\.venv\Scripts\python.exe -m app.seed
+        $firstExitCode = $LASTEXITCODE
+        cd ..
+        $firstCounts = @(Read-TableCounts)
+        $countsAreExpected = (Get-CountsText $firstCounts) -ceq (Get-CountsText $expectedCounts)
+        $mayRepeat = ($firstExitCode -eq 0) -and ($firstCounts.Count -eq 6) -and ((-not $firstTime) -or $countsAreExpected)
+    }
+}
+if ($firstExitCode -eq 'not run') { "Stop. The seed command was not run." }
+"May repeat: $mayRepeat"
 ```
 
-**Step 3.** Do the same for the second run:
+**Step 3.** If step 2 allows it, run another new login check and, directly afterwards, the command for the second time:
 
 ```powershell
-cd backend
-.\.venv\Scripts\python.exe -m app.seed
-$secondExitCode = $LASTEXITCODE
-cd ..
-$secondCounts = docker compose exec -T db psql -U subtrack -d subtrack -At -c $countQuery
+if ($mayRepeat) {
+    $secondLoginCode = Invoke-LoginCheck
+    if ($secondLoginCode -eq 0) {
+        cd backend
+        $global:LASTEXITCODE = 'not run'
+        .\.venv\Scripts\python.exe -m app.seed
+        $secondExitCode = $LASTEXITCODE
+        cd ..
+        $secondCounts = @(Read-TableCounts)
+    }
+}
+if ($secondExitCode -eq 'not run') { "Stop. The seed command was not run a second time." }
 ```
 
 **Step 4.** Show and compare the results:
 
 ```powershell
+$sixTablesEach = ($initialCounts.Count -eq 6) -and ($firstCounts.Count -eq 6) -and ($secondCounts.Count -eq 6)
+$loginChecksPassed = ($firstLoginCode -eq 0) -and ($secondLoginCode -eq 0)
+$bothAreZero = ($firstExitCode -eq 0) -and ($secondExitCode -eq 0)
+$firstRunChangedNothing = $sixTablesEach -and (($initialCounts -join ';') -ceq ($firstCounts -join ';'))
+$nothingChanged = $sixTablesEach -and (($firstCounts -join ';') -ceq ($secondCounts -join ';'))
+"Login checks:     $firstLoginCode, $secondLoginCode"
 "First exit code:  $firstExitCode"
 "Second exit code: $secondExitCode"
-"Both are zero:    $(($firstExitCode -eq 0) -and ($secondExitCode -eq 0))"
-"Before the first run:"
-$initialCounts
+"Both are zero:    $bothAreZero"
 "After the first run:"
 $firstCounts
 "After the second run:"
 $secondCounts
-$expectedCounts = 'users|2', 'categories|4', 'subscriptions|6', 'reminder_rules|3', 'subscription_reminder_rules|5', 'reminder_notifications|4' | Sort-Object
-$actualCounts = $firstCounts | ForEach-Object { ($_ -split '\|')[0..1] -join '|' } | Sort-Object
-"Six tables each:  $(($initialCounts.Count -eq 6) -and ($firstCounts.Count -eq 6) -and ($secondCounts.Count -eq 6))"
-"Expected counts:  $(($actualCounts -join ';') -eq ($expectedCounts -join ';'))"
-"Nothing changed:  $(($firstCounts -join ';') -eq ($secondCounts -join ';'))"
+"Six tables each:  $sixTablesEach"
+"Expected counts:  $countsAreExpected"
+"First run changed nothing: $firstRunChangedNothing"
+"Nothing changed:  $nothingChanged"
+"All conditions met: $($mayStart -and $mayRepeat -and $loginChecksPassed -and $bothAreZero -and $nothingChanged)"
 ```
 
 Each line contains a table name, the number of rows and the fingerprint, separated by `|`.
 
 - [ ] `Both are zero` shows `True`.
 - [ ] `Six tables each` shows `True`, so all three results are complete.
-- [ ] Before the first run in Group 7, every number is `0`.
+- [ ] In Group 7, `May start` showed `True` before the first run. The result was correctly formatted, contained exactly the six expected tables, and every number was `0`.
+- [ ] `Login checks` shows `0, 0`. Each check ran directly before its seed run.
+- [ ] `May repeat` showed `True` before the second run.
+- [ ] `All conditions met` shows `True`.
+- [ ] If one of these did not show the expected value, work stopped. The seed command was not started again without the human developer's decision, and no row was deleted or changed to make the check pass.
 - [ ] `Expected counts` shows `True`, so the first run added exactly the planned number of rows.
 - [ ] `Nothing changed` shows `True`. The numbers and the fingerprints are the same, so the second run neither added rows nor changed a value.
 - [ ] The second run reports that it added `0` rows to every table.
+- [ ] If a run reported an uncertain result, or that the rows were saved but that it did not finish normally, the seed command was not started again. The counts were read and shown to the human developer first.
 
-**Repeating this check in Group 9:** The sample data then already exists, so the first run is not expected to add rows. The results before the first run, after the first run and after the second run must all be identical, including the fingerprints. If the human developer has changed or deleted sample data since Group 7, the first run may add missing rows, and `Expected counts` may show `False`. Record the reason in the results. `Nothing changed` must still show `True`. Running the command again also needs the human developer's approval.
+**Repeating this check in Group 9:** Set `$firstTime` to `$false` in step 1. The tables then do not have to be empty, and other counts than expected do not prevent the second run. All other stop conditions stay the same, including both login checks and the check of the format. `First run changed nothing` shows whether the first run left the data unchanged. If it shows `False`, record the reason. The sample data then already exists, so the first run is not expected to add rows. The results before the first run, after the first run and after the second run must all be identical, including the fingerprints. If the human developer has changed or deleted sample data since Group 7, the first run may add missing rows, and `Expected counts` may show `False`. Record the reason in the results. `Nothing changed` must still show `True`. Running the command again also needs the human developer's approval.
 
 ### Refusing a wrong target
 
-This runs the real command with a wrong database name. The variable applies only to this terminal and is removed immediately afterwards:
-
-```powershell
-cd backend
-$env:POSTGRES_DB = "another_database"
-.\.venv\Scripts\python.exe -m app.seed
-$refusedExitCode = $LASTEXITCODE
-Remove-Item Env:POSTGRES_DB
-cd ..
-"Exit code after refusal: $refusedExitCode"
-```
-
-- [ ] The command refuses without showing the value `another_database`, and the exit code is `1`.
+This check is described in V6 and must pass before checkpoint 1. It is therefore not part of checkpoint 2.
 
 ## V8 – Complete test suite and README
 
@@ -2004,12 +2347,12 @@ Select-String -Path README.md -Pattern 'alembic' | ForEach-Object { "$($_.LineNu
 **Safety and behavior**
 
 - [ ] For both commands, the README says that they check for the database name `subtrack` and the connection host `127.0.0.1` or `localhost`, and that `POSTGRES_DB` and `POSTGRES_HOST` must keep their example values.
-- [ ] For both commands, the README says that they refuse to connect if `PGHOSTADDR` is set, and that they always connect to `127.0.0.1`.
+- [ ] For both commands, the README says that they refuse to connect if a variable is set whose name starts with `PG`, such as `PGHOSTADDR`, and that they always connect to `127.0.0.1`.
 - [ ] It says that the port is not checked, and that the checks do not guarantee that the PostgreSQL server is physically on this computer if a local port forward is used. It never claims that the commands can reach only a database on this computer.
 - [ ] It says that the commands are intended only for the local development database, are not safe for remote databases, and must not be used while the port in `POSTGRES_PORT` is forwarded to another server.
 - [ ] It explains that a refusal names the failed check and changes nothing, that there is no option to skip the checks, and that they must not be bypassed.
-- [ ] It explains the exit codes `0` and `1`, and that a failure before the final commit is undone. It does not claim that nothing was saved after every failure.
-- [ ] It explains that the result is uncertain if the connection is lost during the commit, and that the user must inspect the state of the database before trying again. For both commands, it contains the instructions for this from Group 8.
+- [ ] It explains the exit codes `0` and `1`, that a failure before the final commit is undone, and that the message says so if the changes were saved but the command did not finish normally. It does not claim that nothing was saved after every failure.
+- [ ] It explains that the result is uncertain if the connection is lost or `Ctrl+C` is pressed during the commit, and that the user must inspect the state of the database before trying again. For both commands, it contains the instructions for this from Group 8.
 - [ ] The query for the sample users is exactly the one from the block above. It runs without an error in this check and shows `2`. The README explains its results:
   - [ ] If neither sample user existed before the run, `2` means that everything was saved, and `0` means that nothing was saved.
   - [ ] If a sample user already existed, the number does not show whether the last run was saved. The same applies to the result `1`.
