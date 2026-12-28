@@ -2,15 +2,15 @@
 
 **Status:** Draft, awaiting review by the human developer
 
-**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. V1, V2 and V2a have passed at the end of Groups 1, 2 and 3. The parts of V3 for Groups 4 and 5 and part A of "Test database" in V6 have also passed. V3 and V6 are not complete yet. The remaining checks have not been run yet.
+**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. V1, V2 and V2a have passed at the end of Groups 1, 2 and 3. The parts of V3 for Groups 4, 5 and 6, V4, V5 and part A of "Test database" in V6 have also passed. V3 and V6 are not complete yet. The remaining checks have not been run yet.
 
 - **V1:** instructions approved on 2026-12-27.
 - **V2:** instructions approved on 2026-12-27. This does not approve the implementation of Group 2, which V2 requires before it may be run.
 - **V2a:** instructions approved on 2026-12-27. They were revised afterwards to compare the models with the requirements, display the generated SQL and run `alembic current` with write protection. The revised instructions were approved on 2026-12-27. These approvals covered only the instructions. The implementation of Group 3 was approved separately on 2026-12-27 and completed on 2026-12-27. The V2a validation was completed afterwards and passed on 2026-12-27. The implementation approval does not authorize Group 4 or any later group.
 - **V3:** instructions approved on 2026-12-27, including the separation into Groups 4, 5, 6 and 7. The migration file was approved separately on 2026-12-28, at the end of Group 4. Its application to the development database has not been approved and needs its own approval in Group 7.
 - **V3, the part for Group 5:** revised after the approval above. It now requires that part A of "Test database" in V6 has passed first. The revised instructions were approved on 2026-12-27. This part passed on 2026-12-28.
-- **V3, the part for Group 6:** revised after the approval above and expanded, including the tests M5a and M5b. The revised instructions were approved on 2026-12-27. That revision did not change the parts for Groups 4, 5 and 7.
-- **V4 and V5:** instructions approved on 2026-12-27, after they were expanded together with Group 6.
+- **V3, the part for Group 6:** revised after the approval above and expanded, including the tests M5a and M5b. The revised instructions were approved on 2026-12-27. That revision did not change the parts for Groups 4, 5 and 7. Running the tests was approved separately, and this part passed on 2026-12-28. These approvals do not authorize Group 7, applying the migration to the development database `subtrack`, adding seed data or any later implementation.
+- **V4 and V5:** instructions approved on 2026-12-27, after they were expanded together with Group 6. Running V4 and running V5 were each approved separately, and both passed on 2026-12-28. These approvals do not authorize Group 7, applying the migration to the development database `subtrack`, adding seed data or any later implementation.
 - **V3, the part for Group 7:** revised after the first approval of V3. It now uses the safe migration command and checks all six tables and the applied revision. The revised instructions were approved on 2026-12-27.
 - **V6, the part for Group 7, and V7:** instructions approved on 2026-12-27. In V6, this part covers the seed command and the migration command.
 - **V6, the part "Test database":** instructions approved on 2026-12-27, including the review of the port protection before part A runs for the first time. This approval did not cover the implementation of Group 5 or the review of the rebuild function that part B requires. The implementation was approved separately on 2026-12-28. Part A was revised to require that a redirected connection is refused without contacting the unintended server, and this revision was approved on 2026-12-28. Part A passed on 2026-12-28. The review for part B has not taken place, and part B has not been run. These approvals do not authorize Group 6, Group 7, applying the migration, adding seed data or any later implementation.
@@ -1120,6 +1120,21 @@ M5a and M5b each use one checked connection and one transaction, which is rolled
 - [ ] The human developer has compared `expected_schema.py` with the requirements and confirmed that it was not generated.
 - [ ] If the migration needed a correction, work stopped, and the corrected file was approved separately before the tests were repeated.
 
+**Result of the part for Group 6: passed on 2026-12-28**
+
+All 10 tests passed, with no failures, errors, skipped tests or warnings. They ran in two parts, because M1, M2 and M5a run a downgrade in `subtrack_test` and were approved separately:
+
+| Part | Result |
+|---|---|
+| Before the tests | The readiness check and the login check from V6 ended with the exit code `0`. The development database contained only Alembic's empty table `alembic_version`. |
+| I1 (3 tests), I2, M3, M4 and M5b | 7 passed. The setup created `subtrack_test` and applied the migration there. This was the first time that PostgreSQL executed it. |
+| M1, M2 and M5a | 3 passed. Before this run, the code was read to confirm that every downgrade and upgrade in these tests is rolled back. |
+| Comparison of `expected_schema.py` | Claude wrote the file by hand from the requirements and the approved list of names. The human developer compared it with the requirements and confirmed that it matches. |
+| Correction of the migration | None was necessary. |
+| After the tests | `subtrack_test` contained the six empty tables and the recorded revision `0001`. The development database was not changed. |
+
+The migration has been applied only to `subtrack_test`. Applying it to the development database remains a separate approval checkpoint in Group 7.
+
 ### Group 7 – Apply to the development database
 
 Continue only when all tests from Group 6 and the automated tests in V6 and V7 pass.
@@ -1275,6 +1290,10 @@ In D1 to D3, a second user with at least one row in each of the other five table
 - [ ] T1 uses known past values for both `created_at` and `updated_at`.
 - [ ] No test verifies saved data only through Python objects that were already loaded.
 
+**Result: passed on 2026-12-28**
+
+All 27 tests in `test_relationships.py` passed, with no failures, errors, skipped tests or warnings: 7 for A1 to A3, 10 for O1 to O6, 8 for D1 to D4 and 2 for T1. Afterwards, the six tables in `subtrack_test` were empty, and the recorded revision was still `0001`. The data in the development database was not changed.
+
 ## V5 – Data rules
 
 **Test file:** `tests/database/test_rules.py`
@@ -1382,6 +1401,19 @@ For the `UPDATE` part of C9, the test does the following in each of the five tab
 - [ ] After the infinity test, the original type `numeric(10,2)` is restored.
 - [ ] In each of the five tables with an `id` (`users`, `categories`, `subscriptions`, `reminder_rules` and `reminder_notifications`), an `UPDATE` that changes the `id` is rejected with the error `428C9`. After each rejection, the test queries PostgreSQL again and confirms that the original `id` is unchanged.
 - [ ] Every rejection checks the name of the constraint, index or column. There are three exceptions, which are checked by their type of error: an infinite price in the normal column (numeric overflow), an `id` supplied in an `INSERT` (`428C9`) and an `id` changed by an `UPDATE` (`428C9`).
+
+**Result: passed on 2026-12-28**
+
+All 163 tests in `test_rules.py` passed, with no failures, errors, skipped tests or warnings:
+
+| Test | C1 | C2 | C3 | C4 | C5 | C6 | C7 | C8 | C9 |
+|---|---|---|---|---|---|---|---|---|---|
+| Passed | 56 | 4 | 44 | 23 | 4 | 5 | 5 | 2 | 20 |
+
+Read-only checks afterwards showed:
+
+- **`subtrack_test`:** The recorded revision is `0001`, the type of `price` is `numeric(10,2)`, `ck_subscriptions_price_finite_non_negative` exists, and all six tables are empty.
+- **Development database:** It contains only Alembic's own table `alembic_version`.
 
 ## V6 – Protection of the databases
 

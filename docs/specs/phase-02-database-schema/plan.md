@@ -2,14 +2,14 @@
 
 **Status:** Draft, awaiting review by the human developer
 
-**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. Group 1 is complete, Group 2 is implemented, and Groups 3, 4 and 5 are complete. The remaining groups have not been implemented yet.
+**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. Group 1 is complete, Group 2 is implemented, and Groups 3, 4, 5 and 6 are complete. The remaining groups have not been implemented yet.
 
 - **Group 1:** plan approved on 2026-12-27.
 - **Group 2:** plan approved on 2026-12-27.
 - **Group 3:** plan approved on 2026-12-27. Step 1 was revised afterwards to specify `GENERATED ALWAYS AS IDENTITY` (D19), and the revised plan was approved on 2026-12-27. The group was revised again to add a shorter name for one unique rule, the complete list of names and two additional checks, and this revision was approved on 2026-12-27. These approvals covered only the documentation. The implementation of Group 3 was approved separately on 2026-12-27 and completed on 2026-12-27. The V2a validation was completed afterwards and passed on 2026-12-27. The implementation approval does not authorize Group 4 or any later group.
 - **Group 4:** plan approved on 2026-12-27, including the revision ID `0001`. The migration file was generated, reviewed and separately approved on 2026-12-28. This approval does not authorize Group 5 or any later group. Applying the migration to the development database needs a separate approval in Group 7.
 - **Group 5:** plan approved on 2026-12-27. It was revised afterwards, and the revised plan was approved on 2026-12-27. These approvals covered only the documentation. The implementation was approved separately on 2026-12-28. During its review, a security correction was found necessary: refusing `PGHOSTADDR` and always connecting to `127.0.0.1`. The correction, including the matching changes to this plan and to V6, was approved separately and implemented on 2026-12-28. The checks for Group 5 passed on 2026-12-28. `test_rebuild.py` was written, but it has not been run, and the review required before its first run has not taken place. Both follow in Group 7. These approvals do not authorize Group 6, Group 7, applying the migration, adding seed data or any later implementation.
-- **Group 6:** plan approved on 2026-12-27, after it was expanded and revised, including the tests M5a and M5b.
+- **Group 6:** plan approved on 2026-12-27, after it was expanded and revised, including the tests M5a and M5b. This approval covered only the documentation. The following steps were each approved separately and completed on 2026-12-28: writing the tests, a correction that makes failed schema comparisons list every difference, checking that the test files load, and running the tests for V3, V4 and V5. M1, M2 and M5a run a downgrade in `subtrack_test`, so they were approved and run separately from the other tests of V3. The human developer compared `expected_schema.py` with the requirements and confirmed that it matches. All 200 tests passed on 2026-12-28, and the migration needed no correction. These approvals do not authorize Group 7, applying the migration to the development database `subtrack`, adding seed data or any later implementation.
 - **Group 7:** plan approved on 2026-12-27. Step 5 was revised afterwards to specify the order of the tests, and the revised step was approved on 2026-12-27. This covers only the documentation. Implementing the group, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) each need their own approval.
 - **Group 8:** plan approved on 2026-12-27, after it was expanded and revised. This covers only the documentation. The changes to `README.md` described in this group have not been made and follow only after Groups 1 to 7.
 
@@ -463,7 +463,7 @@ Only one test run can use `subtrack_test` at a time.
 
 Part B follows in Group 7.
 
-## Group 6 – Schema tests
+## Group 6 – Schema tests ✅
 
 **Result:** Tests prove that the schema matches the approved requirements and that PostgreSQL enforces the rules.
 

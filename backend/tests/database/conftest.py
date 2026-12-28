@@ -7,6 +7,7 @@ from sqlalchemy import Connection
 
 from app.config import Settings
 from tests.conftest import TEST_ENVIRONMENT
+from tests.database.helpers import check_tables_are_empty
 from tests.safe_test_database import (
     TEST_DATABASE,
     check_settings,
@@ -34,6 +35,17 @@ def database_settings() -> Iterator[Settings]:
         create_test_database(settings)
         rebuild_test_database(settings)
         yield settings
+
+
+@pytest.fixture(autouse=True)
+def empty_tables(database_settings: Settings) -> None:
+    """Stop before a test starts if an earlier test left a row behind.
+
+    pytest runs automatic fixtures before the others with the same scope. This
+    connection is therefore closed before the test opens its own.
+    """
+    with open_connection(database_settings, TEST_DATABASE) as connection:
+        check_tables_are_empty(connection)
 
 
 @pytest.fixture
