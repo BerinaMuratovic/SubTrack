@@ -2,12 +2,12 @@
 
 **Status:** Draft, awaiting review by the human developer
 
-**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. Group 1 is complete, Group 2 is implemented, and Group 3 is complete. The remaining groups have not been implemented yet.
+**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. Group 1 is complete, Group 2 is implemented, and Groups 3 and 4 are complete. The remaining groups have not been implemented yet.
 
 - **Group 1:** plan approved on 2026-12-27.
 - **Group 2:** plan approved on 2026-12-27.
 - **Group 3:** plan approved on 2026-12-27. Step 1 was revised afterwards to specify `GENERATED ALWAYS AS IDENTITY` (D19), and the revised plan was approved on 2026-12-27. The group was revised again to add a shorter name for one unique rule, the complete list of names and two additional checks, and this revision was approved on 2026-12-27. These approvals covered only the documentation. The implementation of Group 3 was approved separately on 2026-12-27 and completed on 2026-12-27. The V2a validation was completed afterwards and passed on 2026-12-27. The implementation approval does not authorize Group 4 or any later group.
-- **Group 4:** plan approved on 2026-12-27, including the revision ID `0001`. The migration file does not exist yet and needs its own approval in Group 4. Applying it to the development database needs a separate approval in Group 7.
+- **Group 4:** plan approved on 2026-12-27, including the revision ID `0001`. The migration file was generated, reviewed and separately approved on 2026-12-28. This approval does not authorize Group 5 or any later group. Applying the migration to the development database needs a separate approval in Group 7.
 - **Group 5:** plan approved on 2026-12-27. It was revised afterwards, and the revised plan was approved on 2026-12-27. This covers only the documentation. Implementing the group needs its own approval.
 - **Group 6:** plan approved on 2026-12-27, after it was expanded and revised, including the tests M5a and M5b.
 - **Group 7:** plan approved on 2026-12-27. Step 5 was revised afterwards to specify the order of the tests, and the revised step was approved on 2026-12-27. This covers only the documentation. Implementing the group, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) each need their own approval.
@@ -224,7 +224,7 @@ V2a also contains two additional checks. They create no files and change no data
 1. **Generated SQL, without a database connection:** SQLAlchemy checks all relationships and generates the PostgreSQL commands `CREATE TABLE` and `CREATE INDEX` for the six tables. The commands are only displayed and never executed. The columns, constraints and indexes are compared with the requirements, and all names with the list in step 3.
 2. **`alembic current`, which only reads:** This proves that the modified `env.py` works. It must show no revision, and the development database must still contain no tables, not even `alembic_version`.
 
-## Group 4 – First migration
+## Group 4 – First migration ✅
 
 **Result:** One reviewed migration file describes how to create and remove the complete schema. It has not been applied to any database yet.
 

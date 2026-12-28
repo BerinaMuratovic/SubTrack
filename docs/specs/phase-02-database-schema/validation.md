@@ -2,12 +2,12 @@
 
 **Status:** Draft, awaiting review by the human developer
 
-**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. V1, V2 and V2a have passed at the end of Groups 1, 2 and 3. The remaining checks have not been run yet.
+**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. V1, V2 and V2a have passed at the end of Groups 1, 2 and 3. The part of V3 for Group 4 has also passed. The remaining checks have not been run yet.
 
 - **V1:** instructions approved on 2026-12-27.
 - **V2:** instructions approved on 2026-12-27. This does not approve the implementation of Group 2, which V2 requires before it may be run.
 - **V2a:** instructions approved on 2026-12-27. They were revised afterwards to compare the models with the requirements, display the generated SQL and run `alembic current` with write protection. The revised instructions were approved on 2026-12-27. These approvals covered only the instructions. The implementation of Group 3 was approved separately on 2026-12-27 and completed on 2026-12-27. The V2a validation was completed afterwards and passed on 2026-12-27. The implementation approval does not authorize Group 4 or any later group.
-- **V3:** instructions approved on 2026-12-27, including the separation into Groups 4, 5, 6 and 7. The migration file and its application to the development database have not been approved. Each needs its own approval, in Groups 4 and 7.
+- **V3:** instructions approved on 2026-12-27, including the separation into Groups 4, 5, 6 and 7. The migration file was approved separately on 2026-12-28, at the end of Group 4. Its application to the development database has not been approved and needs its own approval in Group 7.
 - **V3, the part for Group 5:** revised after the approval above. It now requires that part A of "Test database" in V6 has passed first. The revised instructions were approved on 2026-12-27.
 - **V3, the part for Group 6:** revised after the approval above and expanded, including the tests M5a and M5b. The revised instructions were approved on 2026-12-27. That revision did not change the parts for Groups 4, 5 and 7.
 - **V4 and V5:** instructions approved on 2026-12-27, after they were expanded together with Group 6.
@@ -1037,6 +1037,20 @@ docker compose exec db psql -U subtrack -d subtrack -c "\dt"
 - [ ] The upgrade matches the requirements, including the expression index (R12), `ON DELETE SET NULL (category_id)` (R13) and every `CHECK` constraint.
 - [ ] The downgrade removes everything in the correct order. In this group, this is checked by reading the file.
 - [ ] The human developer has reviewed and approved the migration file.
+
+**Result of the part for Group 4: passed on 2026-12-28**
+
+| Part | Result |
+|---|---|
+| Before the generation | The connection led to the intended development database, which contained no tables. |
+| Generation | `0001_create_schema.py` was generated once and is the only migration. |
+| After the generation | The database contains only Alembic's empty table `alembic_version`. No revision is recorded, and none of the six application tables exists. |
+| Generated draft | It differed from the approved code only in layout and in the order of the rules inside the tables. It was then replaced with the approved code. |
+| Additional check without a database | The SQL generated from the migration and from the models is the same, apart from the order of the rules, which the check ignores. The downgrade contains the ten expected commands in the correct order. |
+| Review of the final file | All 6 tables, 36 columns, 6 primary keys, 7 foreign keys, 6 unique constraints, 14 checks and 4 indexes match the requirements. No differences or blockers were found. |
+| Approval | The human developer approved the final migration file. |
+
+The migration has not been applied to any database yet. Group 6 tests it in `subtrack_test`. Applying it to the development database remains a separate approval checkpoint in Group 7.
 
 ### Group 5 – Prepare the test database
 
