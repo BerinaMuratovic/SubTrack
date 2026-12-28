@@ -2,13 +2,13 @@
 
 **Status:** Draft, awaiting review by the human developer
 
-**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. Group 1 is complete, Group 2 is implemented, and Groups 3 and 4 are complete. The remaining groups have not been implemented yet.
+**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. Group 1 is complete, Group 2 is implemented, and Groups 3, 4 and 5 are complete. The remaining groups have not been implemented yet.
 
 - **Group 1:** plan approved on 2026-12-27.
 - **Group 2:** plan approved on 2026-12-27.
 - **Group 3:** plan approved on 2026-12-27. Step 1 was revised afterwards to specify `GENERATED ALWAYS AS IDENTITY` (D19), and the revised plan was approved on 2026-12-27. The group was revised again to add a shorter name for one unique rule, the complete list of names and two additional checks, and this revision was approved on 2026-12-27. These approvals covered only the documentation. The implementation of Group 3 was approved separately on 2026-12-27 and completed on 2026-12-27. The V2a validation was completed afterwards and passed on 2026-12-27. The implementation approval does not authorize Group 4 or any later group.
 - **Group 4:** plan approved on 2026-12-27, including the revision ID `0001`. The migration file was generated, reviewed and separately approved on 2026-12-28. This approval does not authorize Group 5 or any later group. Applying the migration to the development database needs a separate approval in Group 7.
-- **Group 5:** plan approved on 2026-12-27. It was revised afterwards, and the revised plan was approved on 2026-12-27. This covers only the documentation. Implementing the group needs its own approval.
+- **Group 5:** plan approved on 2026-12-27. It was revised afterwards, and the revised plan was approved on 2026-12-27. These approvals covered only the documentation. The implementation was approved separately on 2026-12-28. During its review, a security correction was found necessary: refusing `PGHOSTADDR` and always connecting to `127.0.0.1`. The correction, including the matching changes to this plan and to V6, was approved separately and implemented on 2026-12-28. The checks for Group 5 passed on 2026-12-28. `test_rebuild.py` was written, but it has not been run, and the review required before its first run has not taken place. Both follow in Group 7. These approvals do not authorize Group 6, Group 7, applying the migration, adding seed data or any later implementation.
 - **Group 6:** plan approved on 2026-12-27, after it was expanded and revised, including the tests M5a and M5b.
 - **Group 7:** plan approved on 2026-12-27. Step 5 was revised afterwards to specify the order of the tests, and the revised step was approved on 2026-12-27. This covers only the documentation. Implementing the group, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) each need their own approval.
 - **Group 8:** plan approved on 2026-12-27, after it was expanded and revised. This covers only the documentation. The changes to `README.md` described in this group have not been made and follow only after Groups 1 to 7.
@@ -265,7 +265,7 @@ Alembic was not installed and `env.py` did not exist at that time, so the comman
 
 **Checks:** V3, only the part for Group 4
 
-## Group 5 – Test database
+## Group 5 – Test database ✅
 
 **Result:** Database tests have a safe, separate database.
 
@@ -283,10 +283,16 @@ One helper function opens every connection for the database tests. It accepts on
 | When | Check | If it fails |
 |---|---|---|
 | Before connecting | The configured host is exactly `127.0.0.1` or `localhost` | Stop without connecting |
+| Before connecting | The environment variable `PGHOSTADDR` is not set, not even to a local address | Stop without connecting |
 | After connecting | PostgreSQL reports the expected database name for this connection | Close the connection without changing anything |
 | After connecting | `conn.info.hostaddr` is exactly `127.0.0.1` or `::1`, checked as described for D18 | Close the connection without changing anything |
 
-The actual address exists only once a connection is open, so it cannot be checked earlier. The helper returns the connection only after all checks have passed. Until then, only SQLAlchemy's and the helper's own read-only queries run.
+Two protections prevent a redirection before any credentials are sent:
+
+- **`PGHOSTADDR`:** This variable would redirect the connection although the configured host is approved. The helper therefore refuses to connect if it is set.
+- **Fixed address:** The helper always connects to `127.0.0.1`, also if the configured host is `localhost`. The name is not looked up, so a changed `hosts` file cannot redirect the connection.
+
+The actual address exists only once a connection is open. Checking it afterwards remains necessary as an additional protection. The helper returns the connection only after all checks have passed. Until then, only SQLAlchemy's and the helper's own read-only queries run.
 
 ### Setup steps
 
@@ -351,7 +357,9 @@ The tests confirm:
 - A configured host that is not approved is refused without connecting.
 - A development database named `subtrack_test` or `postgres` is refused without connecting.
 - Any other database name reported by the server is refused, including `subtrack`.
-- A connection redirected with `PGHOSTADDR` and an unusable `hostaddr` are refused.
+- If `PGHOSTADDR` is set, the connection is refused before any server is contacted.
+- `localhost` is not looked up.
+- The check after connecting still refuses a connection that was really redirected, and an unusable `hostaddr`.
 - After every refusal, the server has received no `CREATE` or `DROP` command.
 - `CREATE DATABASE` is sent outside a transaction and only after all checks, and the administrative connection is closed afterwards.
 - The test connection does not use autocommit.

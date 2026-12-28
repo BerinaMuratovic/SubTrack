@@ -2,18 +2,18 @@
 
 **Status:** Draft, awaiting review by the human developer
 
-**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. V1, V2 and V2a have passed at the end of Groups 1, 2 and 3. The part of V3 for Group 4 has also passed. The remaining checks have not been run yet.
+**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. V1, V2 and V2a have passed at the end of Groups 1, 2 and 3. The parts of V3 for Groups 4 and 5 and part A of "Test database" in V6 have also passed. V3 and V6 are not complete yet. The remaining checks have not been run yet.
 
 - **V1:** instructions approved on 2026-12-27.
 - **V2:** instructions approved on 2026-12-27. This does not approve the implementation of Group 2, which V2 requires before it may be run.
 - **V2a:** instructions approved on 2026-12-27. They were revised afterwards to compare the models with the requirements, display the generated SQL and run `alembic current` with write protection. The revised instructions were approved on 2026-12-27. These approvals covered only the instructions. The implementation of Group 3 was approved separately on 2026-12-27 and completed on 2026-12-27. The V2a validation was completed afterwards and passed on 2026-12-27. The implementation approval does not authorize Group 4 or any later group.
 - **V3:** instructions approved on 2026-12-27, including the separation into Groups 4, 5, 6 and 7. The migration file was approved separately on 2026-12-28, at the end of Group 4. Its application to the development database has not been approved and needs its own approval in Group 7.
-- **V3, the part for Group 5:** revised after the approval above. It now requires that part A of "Test database" in V6 has passed first. The revised instructions were approved on 2026-12-27.
+- **V3, the part for Group 5:** revised after the approval above. It now requires that part A of "Test database" in V6 has passed first. The revised instructions were approved on 2026-12-27. This part passed on 2026-12-28.
 - **V3, the part for Group 6:** revised after the approval above and expanded, including the tests M5a and M5b. The revised instructions were approved on 2026-12-27. That revision did not change the parts for Groups 4, 5 and 7.
 - **V4 and V5:** instructions approved on 2026-12-27, after they were expanded together with Group 6.
 - **V3, the part for Group 7:** revised after the first approval of V3. It now uses the safe migration command and checks all six tables and the applied revision. The revised instructions were approved on 2026-12-27.
 - **V6, the part for Group 7, and V7:** instructions approved on 2026-12-27. In V6, this part covers the seed command and the migration command.
-- **V6, the part "Test database":** instructions approved on 2026-12-27, including the review of the port protection before part A runs for the first time. This does not approve the implementation of Group 5 or the review of the rebuild function that part B requires.
+- **V6, the part "Test database":** instructions approved on 2026-12-27, including the review of the port protection before part A runs for the first time. This approval did not cover the implementation of Group 5 or the review of the rebuild function that part B requires. The implementation was approved separately on 2026-12-28. Part A was revised to require that a redirected connection is refused without contacting the unintended server, and this revision was approved on 2026-12-28. Part A passed on 2026-12-28. The review for part B has not taken place, and part B has not been run. These approvals do not authorize Group 6, Group 7, applying the migration, adding seed data or any later implementation.
 - **V8:** instructions approved on 2026-12-27, after they were expanded and revised together with Group 8.
 
 The approvals for Group 7 cover only the documentation. Implementing the group, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) each need their own approval.
@@ -1066,6 +1066,10 @@ cd ..
 
 - [ ] All tests of the protection pass before any database test uses `subtrack_test`.
 
+**Result of the part for Group 5: passed on 2026-12-28**
+
+All 66 tests in `test_connection_checks.py` passed, with no failures, errors, skipped tests or warnings. Part A of "Test database" in V6 had passed before. No database test has been run yet.
+
 The setup of `subtrack_test` itself runs for the first time with the tests in Group 6.
 
 ### Group 6 – Test the migration in `subtrack_test`
@@ -1591,7 +1595,9 @@ An interrupted run does not count as a result. Repeat the complete block after t
 - [ ] Correct connections are accepted: the administrative connection only for `postgres`, and the test connection only for `subtrack_test`.
 - [ ] Every other database name reported by the server is refused, including `subtrack`.
 - [ ] A configured host other than `127.0.0.1` or `localhost` is refused without connecting.
-- [ ] A connection redirected with `PGHOSTADDR` is refused, although the configured host is approved.
+- [ ] If `PGHOSTADDR` would redirect the connection, it is refused without contacting the unintended server, although the configured host is approved. This applies to the administrative and the test connection.
+- [ ] If the configured host is `localhost`, the connection uses `127.0.0.1` without looking up the name.
+- [ ] Independently of this, the check of the actual address still refuses a connection that was really redirected.
 - [ ] An empty, non-local, unsupported or unreadable `hostaddr` is refused.
 - [ ] The tests stop without connecting if the development database is named `subtrack_test` or `postgres`.
 
@@ -1624,6 +1630,18 @@ These points apply to every kind of refusal, a refused login and an unreachable 
 - [ ] **Failing tests:** `test_failed_check_shows_only_labels` proves that the helper finds the values in unprotected output, and that a failing test in this file shows none of them.
 
 **If a test fails, stop.** Do not run any test in `tests/database` until the cause has been corrected and part A has passed.
+
+**Result of part A at the end of Group 5: passed on 2026-12-28**
+
+| Part | Result |
+|---|---|
+| Review before the first run | The human developer reviewed the order of the steps in both tests of the port protection with Claude and confirmed it. The review led to one approved correction: both tests now also fail if the protection no longer starts automatically. |
+| Tests | With the development database stopped, 100 tests passed, with no failures, errors, skipped tests or warnings. They consist of 66 tests of the protection and 34 existing tests, including all 33 from Phase 1. |
+| Database afterwards | It was started again. The readiness check and the login check both ended with the exit code `0`. The container and the volume were the same as before. |
+| Deviation | In step 1 of the confirmation, `git rev-parse` was not run, because no Git operations were allowed. `Test-Path docker-compose.yml` confirmed the folder. |
+| Tests and points above | Claude named the test that proves each point, and the human developer reviewed this list. |
+
+V6 is not complete. Part B and the checks of the seed command and the migration command are still open and follow in Group 7. Part A is also repeated in Groups 7 and 9.
 
 **Part B – Failed rebuild, with PostgreSQL**
 
