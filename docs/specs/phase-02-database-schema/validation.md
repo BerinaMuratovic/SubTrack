@@ -2,21 +2,21 @@
 
 **Status:** Draft, awaiting review by the human developer
 
-**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. V1, V2 and V2a have passed at the end of Groups 1, 2 and 3. The parts of V3 for Groups 4, 5 and 6, V4, V5 and part A of "Test database" in V6 have also passed. V3 and V6 are not complete yet. The remaining checks have not been run yet.
+**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. V1, V2 and V2a have passed at the end of Groups 1, 2 and 3. V3, V4, V5, V6 and V7 have also passed. Parts of them are repeated in Group 9. V8 and V9 have not been run yet.
 
 - **V1:** instructions approved on 2026-12-27.
 - **V2:** instructions approved on 2026-12-27. This does not approve the implementation of Group 2, which V2 requires before it may be run.
 - **V2a:** instructions approved on 2026-12-27. They were revised afterwards to compare the models with the requirements, display the generated SQL and run `alembic current` with write protection. The revised instructions were approved on 2026-12-27. These approvals covered only the instructions. The implementation of Group 3 was approved separately on 2026-12-27 and completed on 2026-12-27. The V2a validation was completed afterwards and passed on 2026-12-27. The implementation approval does not authorize Group 4 or any later group.
-- **V3:** instructions approved on 2026-12-27, including the separation into Groups 4, 5, 6 and 7. The migration file was approved separately on 2026-12-28, at the end of Group 4. Its application to the development database has not been approved and needs its own approval in Group 7.
+- **V3:** instructions approved on 2026-12-27, including the separation into Groups 4, 5, 6 and 7. The migration file was approved separately on 2026-12-28, at the end of Group 4. Its application to the development database was approved separately on 2026-12-28, at checkpoint 1 in Group 7.
 - **V3, the part for Group 5:** revised after the approval above. It now requires that part A of "Test database" in V6 has passed first. The revised instructions were approved on 2026-12-27. This part passed on 2026-12-28.
 - **V3, the part for Group 6:** revised after the approval above and expanded, including the tests M5a and M5b. The revised instructions were approved on 2026-12-27. That revision did not change the parts for Groups 4, 5 and 7. Running the tests was approved separately, and this part passed on 2026-12-28. These approvals do not authorize Group 7, applying the migration to the development database `subtrack`, adding seed data or any later implementation.
 - **V4 and V5:** instructions approved on 2026-12-27, after they were expanded together with Group 6. Running V4 and running V5 were each approved separately, and both passed on 2026-12-28. These approvals do not authorize Group 7, applying the migration to the development database `subtrack`, adding seed data or any later implementation.
-- **V3, the part for Group 7:** revised after the first approval of V3. It now uses the safe migration command and checks all six tables and the applied revision. The revised instructions were approved on 2026-12-27. Revised afterwards for the connection rules and the login check directly before the command. This revision was approved on 2026-12-28 and covers only the instructions. Revised again to check all relevant files and to describe an uncertain result. This revision was approved on 2026-12-28 and covers only the instructions.
-- **V6, the part for Group 7, and V7:** instructions approved on 2026-12-27. In V6, this part covers the seed command and the migration command. Revised afterwards for the connection rules and the login check directly before the command. The login check in V6 was also revised: it refuses every `PG*` variable before connecting and always connects to `127.0.0.1`. These revisions were approved on 2026-12-28 and cover only the instructions. The revised login check has not been run yet. Revised again with tests of the migration function and of failures during the commit, and with stop conditions for the seed command. This revision was approved on 2026-12-28 and covers only the instructions.
-- **V6, the part "Test database":** instructions approved on 2026-12-27, including the review of the port protection before part A runs for the first time. This approval did not cover the implementation of Group 5 or the review of the rebuild function that part B requires. The implementation was approved separately on 2026-12-28. Part A was revised to require that a redirected connection is refused without contacting the unintended server, and this revision was approved on 2026-12-28. Part A passed on 2026-12-28. The review for part B has not taken place, and part B has not been run. These approvals do not authorize Group 6, Group 7, applying the migration, adding seed data or any later implementation. The order for Group 7 was revised afterwards, and a block that repeated tests of part A was removed. This revision was approved on 2026-12-28 and covers only the instructions.
+- **V3, the part for Group 7:** revised after the first approval of V3. It now uses the safe migration command and checks all six tables and the applied revision. The revised instructions were approved on 2026-12-27. Revised afterwards for the connection rules and the login check directly before the command. This revision was approved on 2026-12-28 and covers only the instructions. Revised again to check all relevant files and to describe an uncertain result. This revision was approved on 2026-12-28 and covers only the instructions. Running this part was approved separately, and it passed on 2026-12-28.
+- **V6, the part for Group 7, and V7:** instructions approved on 2026-12-27. In V6, this part covers the seed command and the migration command. Revised afterwards for the connection rules and the login check directly before the command. The login check in V6 was also revised: it refuses every `PG*` variable before connecting and always connects to `127.0.0.1`. These revisions were approved on 2026-12-28 and cover only the instructions. The revised login check ran for the first time in Group 7 and succeeded. Revised again with tests of the migration function and of failures during the commit, and with stop conditions for the seed command. This revision was approved on 2026-12-28 and covers only the instructions. Running these checks was approved separately, and they passed on 2026-12-28.
+- **V6, the part "Test database":** instructions approved on 2026-12-27, including the review of the port protection before part A runs for the first time. This approval did not cover the implementation of Group 5 or the review of the rebuild function that part B requires. The implementation was approved separately on 2026-12-28. Part A was revised to require that a redirected connection is refused without contacting the unintended server, and this revision was approved on 2026-12-28. Part A passed on 2026-12-28. The review for part B and part B itself followed in Group 7. These approvals do not authorize Group 6, Group 7, applying the migration, adding seed data or any later implementation. The order for Group 7 was revised afterwards, and a block that repeated tests of part A was removed. This revision was approved on 2026-12-28 and covers only the instructions.
 - **V8:** instructions approved on 2026-12-27, after they were expanded and revised together with Group 8.
 
-The approvals for Group 7 cover only the documentation. Implementing the group, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) each need their own approval.
+The approvals for Group 7 listed above cover only the documentation. Implementing the group, running the tests, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) were each approved separately on 2026-12-28.
 
 **Needs fresh approval:** An approval above does not cover later revisions. No approved section currently has unapproved revisions.
 
@@ -1270,6 +1270,20 @@ foreach ($table in 'users', 'categories', 'subscriptions', 'reminder_rules', 'su
 
 In Group 9, the migration is already applied and the tables contain data. Do not repeat step 3 then. Repeat only step 4, and expect the number of existing rows instead of `0`.
 
+**Result of the part for Group 7: passed on 2026-12-28**
+
+| Part | Result |
+|---|---|
+| Before the migration | All tests in V6 and V7 and "Refusing a wrong target" had passed. The human developer committed the files and ran both Git checks, which gave the expected results. |
+| Preliminary checks | `alembic heads` showed only `0001 (head)`, and the comparison of the settings printed `True`. No `POSTGRES_*` or `PG*` variable was defined. The development database contained only `alembic_version` with `0` rows. |
+| Checkpoint 1 | The human developer approved applying the migration. This approval did not include the seed data. |
+| Login checks | Both ended with exit code `0`. The second one ran directly before the migration command. |
+| Migration | The command ran exactly once and ended with exit code `0`. It reported that all checks of the target passed, that the upgrade succeeded and that Alembic's `check` found no new operations. |
+| Database afterwards | The applied revision was `0001`. The database contained the six tables and `alembic_version`. All six tables were empty. |
+| Structure | Claude compared the columns, types, required columns, default values, keys, `CHECK` rules and indexes of all six tables with R1 to R6 and the table above. Everything matched. |
+
+No downgrade was run on the development database. All four parts of V3 have now passed.
+
 ## V4 – Tables and relationships
 
 **Test file:** `tests/database/test_relationships.py`
@@ -1720,7 +1734,7 @@ These points apply to every kind of refusal, a refused login and an unreachable 
 | Deviation | In step 1 of the confirmation, `git rev-parse` was not run, because no Git operations were allowed. `Test-Path docker-compose.yml` confirmed the folder. |
 | Tests and points above | Claude named the test that proves each point, and the human developer reviewed this list. |
 
-V6 is not complete. Part B and the checks of the seed command and the migration command are still open and follow in Group 7. Part A is also repeated in Groups 7 and 9.
+At the end of Group 5, V6 was not complete. Part B and the checks of the seed command and the migration command followed in Group 7. Their results are at the end of V6. Part A is also repeated in Group 9.
 
 **Part B – Failed rebuild, with PostgreSQL**
 
@@ -1949,6 +1963,46 @@ $migrationOutput
 - [ ] `All conditions met` shows `True`.
 
 **Limitation:** The listener notices only connections to its own port. The automated tests in part A additionally block every other port and prove that this refusal happens without connecting.
+
+**Result of V6 in Group 7: passed on 2026-12-28, after one correction of the test tools**
+
+**Reviews before the first run**
+
+| Review | Result |
+|---|---|
+| Order of the steps in both versions of `test_only_the_own_port_can_be_reached` | The human developer reviewed the order with Claude. The review found that the tests would not have noticed if the protection no longer started automatically, because the fixture `server` also started it. After approval, the protection became a separate automatic fixture in both files. |
+| Rebuild function, `env.py` and migration file | Claude read the code, reported its findings for each point and found no problem. The human developer accepted this review. |
+
+**History of part A**
+
+| Run | Passed | Failed | Skipped |
+|---|---|---|---|
+| First run | 256 | 2 | 0 |
+| Second run, after the correction | 258 | 0 | 0 |
+
+- **Failure:** `test_connection_lost_without_being_noticed` failed once for the seed command and once for the migration command. Both commands had behaved correctly and reported an uncertain result. The test failed because the fake server had still received `COMMIT` after the simulated loss of the connection.
+- **Cause:** `disconnect_clients()` in `fake_postgres.py` only called `shutdown`. On Windows, a thread that is already waiting for data can still receive it afterwards. A separate script with two local sockets confirmed this: the data still arrived in 100 of 100 attempts. When the socket was also closed, it arrived in none of 100 attempts.
+- **Reaction:** Work stopped after the database had been started again and checked. No database test had run.
+- **Correction:** With the approval of the human developer, `disconnect_clients()` now also closes each socket. At the human developer's request, closing is attempted even if `shutdown` fails. No test was weakened, and the application code was not changed.
+- **Repetition:** All checks were run again from the beginning of part A.
+
+**Final results**
+
+| Check | Result |
+|---|---|
+| Part A | With the development database stopped, all 258 tests passed: 66 in `test_connection_checks.py`, 77 in `test_seed_target.py`, 81 in `test_migrate_development.py` and 34 others, including all 33 from Phase 1. |
+| Database afterwards | It was started again. The readiness check and the login check both ended with exit code `0`. |
+| Part B | `test_failed_rebuild_restores_the_database` passed. |
+| Migration function in `subtrack_test` | Both tests in `test_apply_migrations.py` passed. |
+| Complete test suite | 490 passed, 0 failed, 0 skipped. Before and after the tests, the development database contained only `alembic_version`. |
+| Refusing a wrong target | Both commands ended with exit code `1` and exactly the expected message. The control connection was noticed, and the commands opened no connection. `All conditions met` showed `True`. |
+| Tests and points above | Before checkpoint 1, Claude provided a list of tests corresponding to each group of points. The list was included in the report at Pause 1. |
+
+**Deviations**
+
+- The rebuild function, `env.py` and the migration file were reviewed before part A instead of after it. They did not change afterwards.
+- The list of tests and points was provided before checkpoint 1 instead of directly after part A.
+- In step 1 of the confirmation that the database is running, Claude did not run `git rev-parse`, because the human developer handles all Git operations. `Test-Path docker-compose.yml` confirmed the folder.
 
 ## V7 – Seed data
 
@@ -2243,6 +2297,30 @@ Each line contains a table name, the number of rows and the fingerprint, separat
 - [ ] If a run reported an uncertain result, or that the rows were saved but that it did not finish normally, the seed command was not started again. The counts were read and shown to the human developer first.
 
 **Repeating this check in Group 9:** Set `$firstTime` to `$false` in step 1. The tables then do not have to be empty, and other counts than expected do not prevent the second run. All other stop conditions stay the same, including both login checks and the check of the format. `First run changed nothing` shows whether the first run left the data unchanged. If it shows `False`, record the reason. The sample data then already exists, so the first run is not expected to add rows. The results before the first run, after the first run and after the second run must all be identical, including the fingerprints. If the human developer has changed or deleted sample data since Group 7, the first run may add missing rows, and `Expected counts` may show `False`. Record the reason in the results. `Nothing changed` must still show `True`. Running the command again also needs the human developer's approval.
+
+**Result: passed on 2026-12-28**
+
+**Automated tests:** All 29 tests in `test_seed.py` passed, with no failures, errors, skipped tests or warnings. They used only `subtrack_test`.
+
+**Checkpoint 2:** After the migration had been verified, the human developer confirmed that `git status` showed nothing and separately approved running the seed command. Steps 1 to 4 ran in one call:
+
+| Check | First run | Second run |
+|---|---|---|
+| New login check directly before the run | Exit code `0` | Exit code `0` |
+| Exit code of the command | `0` | `0` |
+
+| Table | Rows before | Added by the first run | Added by the second run | Rows afterwards |
+|---|---|---|---|---|
+| `users` | 0 | 2 | 0 | 2 |
+| `categories` | 0 | 4 | 0 | 4 |
+| `subscriptions` | 0 | 6 | 0 | 6 |
+| `reminder_rules` | 0 | 3 | 0 | 3 |
+| `subscription_reminder_rules` | 0 | 5 | 0 | 5 |
+| `reminder_notifications` | 0 | 4 | 0 | 4 |
+
+- `Expected counts`, `Nothing changed` and `All conditions met` showed `True`. The fingerprints of all six tables were identical after both runs.
+- A final read-only check showed the revision `0001` and the planned values of all six subscriptions. Both users have an `example.com` email and only the marker as `password_hash`.
+- `subtrack_test` still contained the revision `0001` and six empty tables.
 
 ### Refusing a wrong target
 
