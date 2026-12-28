@@ -4,12 +4,13 @@ SubTrack is a web application for managing recurring subscriptions in one place.
 
 ## Current status
 
-SubTrack is in **Phase 1 – Project Foundation**. This phase provides the technical base:
+The project contains the foundation from Phase 1 and the database from Phase 2:
 
 - A web page that shows whether the backend and database are available.
 - A backend with a `/health` endpoint.
-- A local PostgreSQL database, without application tables.
-- Automated backend tests.
+- A local PostgreSQL database with six tables: users, categories, subscriptions, reminder rules, the connections between subscriptions and reminder rules, and reminder notifications.
+- A command that creates and updates the tables, and an optional command that adds sample data.
+- Automated backend and database tests.
 
 **User accounts and subscription management are not implemented yet.** The planned phases are described in the [roadmap](docs/roadmap.md).
 
@@ -18,7 +19,7 @@ SubTrack is in **Phase 1 – Project Foundation**. This phase provides the techn
 | Part | Technology |
 |---|---|
 | Frontend | React 19, TypeScript 7, Vite 8 |
-| Backend | Python 3.14, FastAPI, SQLAlchemy |
+| Backend | Python 3.14, FastAPI, SQLAlchemy, Alembic |
 | Database | PostgreSQL 17, running in Docker |
 | Tests | pytest |
 
@@ -57,13 +58,20 @@ SubTrack/
 ├── backend/
 │   ├── requirements.txt      Python packages
 │   ├── pytest.ini            test settings
+│   ├── alembic.ini           Alembic settings, without passwords
+│   ├── migrations/           the steps that create and change the tables
 │   ├── app/
 │   │   ├── main.py           creates the FastAPI application
 │   │   ├── config.py         reads and checks the settings
 │   │   ├── database.py       configures the database connection
+│   │   ├── models.py         describes the six tables
+│   │   ├── connection_checks.py    checks which database a connection uses
+│   │   ├── migrate_development.py  creates or updates the tables
+│   │   ├── seed.py           adds the sample data
 │   │   ├── routes/           handles requests, such as GET /health
 │   │   └── services/         contains the logic, such as the database check
 │   └── tests/                automated backend tests
+│       └── database/         tests that need PostgreSQL
 ├── frontend/
 │   ├── .env.example          template for public frontend settings
 │   ├── package.json          npm packages and commands
@@ -93,7 +101,7 @@ git clone https://github.com/BerinaMuratovic/SubTrack.git
 cd SubTrack
 ```
 
-This downloads the `main` branch. It contains the application only after Phase 1 has been merged into `main`. Until then, `main` contains only documentation, and the application is on the `feature/phase-1-foundation` branch.
+This downloads the `main` branch.
 
 ### 2. Create the settings files
 
@@ -120,6 +128,8 @@ The quotes are not part of the password. Do not use `'`, `\` or `$` in the passw
 
 Save the file before you start the database for the first time. Make sure you edit `.env` and not `.env.example`.
 
+Keep the example values of `POSTGRES_DB` and `POSTGRES_HOST`. The database commands below work only with them.
+
 You do not need to change `frontend/.env`.
 
 ### 3. Install the backend packages
@@ -141,6 +151,36 @@ npm.cmd ci
 cd ..
 ```
 
+### 5. Start the database
+
+Start Docker Desktop, then run:
+
+```powershell
+docker compose up -d --wait
+```
+
+The first start takes longer because Docker downloads PostgreSQL. The command finishes when the database is ready.
+
+### 6. Create the tables
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m app.migrate_development
+cd ..
+```
+
+This creates the six empty tables. [Create or update the tables](#create-or-update-the-tables) explains the command.
+
+### 7. Add sample data (optional)
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m app.seed
+cd ..
+```
+
+This adds invented data for two sample users. [Add sample data](#add-sample-data) explains the command.
+
 ## Run SubTrack
 
 Start Docker Desktop first. The backend and frontend each need their own terminal. Open every terminal in the `SubTrack` folder.
@@ -151,7 +191,7 @@ Start Docker Desktop first. The backend and frontend each need their own termina
 docker compose up -d --wait
 ```
 
-The first start takes longer because Docker downloads PostgreSQL. The command finishes when the database is ready.
+The command finishes when the database is ready.
 
 ### 2. Start the backend
 
@@ -207,9 +247,135 @@ curl.exe -i http://127.0.0.1:8000/health
 
 The API documentation is at <http://127.0.0.1:8000/docs> while the backend is running.
 
+## Update an existing installation
+
+Do not copy the settings files again, because this would overwrite your settings.
+
+1. Stop the backend and the frontend with `Ctrl+C`. On Windows, running programs can lock package files.
+
+2. Get the latest code:
+
+   ```powershell
+   git switch main
+   git pull --ff-only
+   ```
+
+   `--ff-only` updates the branch only if no merge is necessary. If Git reports an error, for example because of local changes, stop and resolve it first. Do not force the update or delete local changes.
+
+3. Update the backend packages:
+
+   ```powershell
+   cd backend
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   cd ..
+   ```
+
+4. Update the frontend packages:
+
+   ```powershell
+   cd frontend
+   npm.cmd ci
+   cd ..
+   ```
+
+5. Start Docker Desktop, then start the database:
+
+   ```powershell
+   docker compose up -d --wait
+   ```
+
+6. Check with `alembic current` whether a migration is missing, as described in [Create or update the tables](#create-or-update-the-tables). Run the migration command only if one is missing.
+
+7. Start the backend and the frontend again, as described in [Run SubTrack](#run-subtrack).
+
+## Database commands
+
+Both commands change the local development database `subtrack`. They never run automatically.
+
+### Create or update the tables
+
+A migration is a file that describes a change to the tables. This command applies all missing migrations:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m app.migrate_development
+cd ..
+```
+
+You need it once during the initial setup, and again only when an update contains a new migration. This command shows whether one is missing. It only reads:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m alembic current
+cd ..
+```
+
+Lines that start with `INFO` are normal.
+
+| Result | Meaning |
+|---|---|
+| A revision with `(head)`, such as `0001 (head)` | The database is up to date. You do not need the migration command. |
+| No error, and no revision or one without `(head)` | A migration is missing. Run the migration command. |
+| An error | This does not mean that a migration is missing. Fix the error first, then run the command again. |
+
+`alembic current` uses your settings without checking the target database. `(head)` therefore describes only the database to which the command actually connected.
+
+**Do not use `alembic upgrade` or `alembic downgrade` on the development database.** Neither checks which database it changes. A downgrade also deletes data: `alembic downgrade base` removes the six application tables and everything in them.
+
+### Add sample data
+
+This command is optional and needs the tables:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m app.seed
+cd ..
+```
+
+- It adds invented data for two sample users and prints how many rows it added to each table. The web page does not show this data yet.
+- Running it again adds only missing sample rows, including deleted ones. It never changes or deletes existing rows.
+- Each sample subscription has a marker in its notes, such as `[seed:ana-video]`. Keep it there. Without it, the command adds the subscription again. If you copy it to another subscription of the same user, the command stops.
+- The command also stops if the email of a sample user belongs to an account that it does not recognize as a sample user.
+- Nobody can log in as a sample user, because these accounts have no valid password.
+- The dates are calculated when a row is added. They become outdated, and running the command again does not renew them.
+
+### Safety checks of both commands
+
+Before they change anything, both commands check that:
+
+- The database is named `subtrack`.
+- The host is `127.0.0.1` or `localhost`. The commands always connect to `127.0.0.1`.
+- No environment variable is set whose name starts with `PG`, such as `PGHOSTADDR`. It could redirect the connection, so the commands refuse to connect.
+
+If a check fails, the command names it and changes nothing. There is no option to skip the checks. Correct the settings instead of changing the code or using another command.
+
+**The checks do not guarantee that the PostgreSQL server is on this computer.** They do not check the port. If the port in `POSTGRES_PORT` is forwarded to another server with a database named `subtrack`, the commands would change that database. Never use them while the port is forwarded. They are intended only for this project's local Docker database and are not safe for remote databases.
+
+| Exit code | Meaning |
+|---|---|
+| `0` | The command succeeded. |
+| `1` | The command refused or failed. The message says what happened. |
+
+A failure before the final commit is undone. The commit is the moment when PostgreSQL saves all changes. In rare cases, the changes were saved but the command did not finish normally. The message then says so.
+
+### If the result is uncertain
+
+If the connection is lost or you press `Ctrl+C` during the commit, PostgreSQL may have saved everything or nothing. Check the database before you try again if the command reports an uncertain result, or if the connection was lost while it was running. Start the database first.
+
+- **Migration command:** Run `alembic current`, as described above.
+- **Seed command:** Count the sample users. This only reads:
+
+  ```powershell
+  docker compose exec db psql -U subtrack -d subtrack -c "SELECT count(*) FROM users WHERE email IN ('seed.ana@example.com', 'seed.ben@example.com');"
+  ```
+
+  If neither sample user existed before the run, `2` means that everything was saved, and `0` means that nothing was saved. If a sample user already existed, or the result is `1`, the number does not show whether the last run was saved. An error does not mean `0`, so fix it first.
+
+  Afterwards, you can safely run the seed command again, because it adds only missing rows and changes no existing ones.
+
 ## Tests and production build
 
-Run the backend tests from the `SubTrack` folder:
+Run all backend tests:
 
 ```powershell
 cd backend
@@ -217,7 +383,21 @@ cd backend
 cd ..
 ```
 
-All tests should pass. They do not need Docker, a running database or a `.env` file.
+This needs the installed packages, `.env`, Docker Desktop and the running database. Without PostgreSQL, it fails on purpose, so that missing database tests are noticed.
+
+Run only the tests that need no database. They need only the installed packages:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest --ignore=tests/database
+cd ..
+```
+
+The database tests use a separate database named `subtrack_test`, which they create themselves. They do not use the data in `subtrack`.
+
+- **Every run with database tests deletes everything in `subtrack_test`.** Never keep data there.
+- **Never start two runs at the same time. Nothing prevents this automatically, and they can disturb each other.** This applies to runs with database tests.
+- **Do not run the database tests while the port in `POSTGRES_PORT` is forwarded to another server.** The tests do not check the port. Even with the host `127.0.0.1` or `localhost`, they do not guarantee that the server is on this computer. They could create `subtrack_test` on the other server or delete everything in it.
 
 Build the frontend from the `SubTrack` folder:
 
@@ -267,6 +447,51 @@ Stop the frontend with `Ctrl+C` and start it again.
 ### The database is running, but the page says it is unavailable
 
 The password in `.env` may differ from the one in PostgreSQL. Follow the steps below to set a new one.
+
+### `No module named alembic`
+
+Install the backend packages again, as described in [Install the backend packages](#3-install-the-backend-packages).
+
+### The migration or seed command refuses its target
+
+The message starts with `Refused:` and names the failed check.
+
+1. Compare `POSTGRES_DB` and `POSTGRES_HOST` in `.env` with `.env.example`.
+2. Check whether a variable in the terminal overrides them. This command shows only names, never values:
+
+   ```powershell
+   Get-ChildItem Env: | Where-Object { $_.Name -like 'POSTGRES_*' -or $_.Name -like 'PG*' } | Select-Object -ExpandProperty Name
+   ```
+
+   Closing and reopening the terminal removes variables set only in the old terminal session. User-level and system-level environment variables remain set and must be removed from Windows environment settings. No variable whose name starts with `PG` may be set.
+
+### The migration or seed command could not connect to PostgreSQL
+
+Start Docker Desktop and the database. If the database is running, the password in `.env` may be wrong. See [Change the database password](#change-the-database-password).
+
+### The connection is lost while the migration or seed command is running
+
+Treat the result as uncertain and follow [If the result is uncertain](#if-the-result-is-uncertain) before you try again.
+
+### The migration command fails for another reason
+
+Read the message. It says whether the changes were undone, were saved, or whether the result is uncertain. Do not run a downgrade and do not delete the database.
+
+### The seed command stops with a database error
+
+Check with `alembic current` whether the tables have been created.
+
+### The seed command stops because of a marker or a sample user
+
+Undo your change to the sample data. Do not change an account that is not a sample user.
+
+### The database tests cannot reach PostgreSQL
+
+Start the database, or run only the tests that need no database.
+
+### The database tests refuse the configured target
+
+`POSTGRES_HOST` must be `127.0.0.1` or `localhost`. `POSTGRES_DB` must not be `subtrack_test` or `postgres`. Restore the example values of both settings, then check for overriding variables with the command under [The migration or seed command refuses its target](#the-migration-or-seed-command-refuses-its-target). Do not change or bypass the checks.
 
 ## Change the database password
 
@@ -319,3 +544,17 @@ These commands have not been tested. Use them instead of the Windows versions:
 | `curl.exe` | `curl` |
 
 The Docker and Git commands are the same.
+
+To list the names of overriding variables, use:
+
+```bash
+env | cut -d= -f1 | grep -E '^(POSTGRES_|PG)'
+```
+
+On macOS, a few tests may fail because the address `127.0.0.2` is not available by default. This command adds it until the next restart:
+
+```bash
+sudo ifconfig lo0 alias 127.0.0.2
+```
+
+These two commands have not been tested either.

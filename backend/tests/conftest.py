@@ -9,6 +9,9 @@ from sqlalchemy import Engine
 from app import main
 from app.config import Settings
 
+# Lets a test start a small pytest session and check its output.
+pytest_plugins = ["pytester"]
+
 TEST_ENVIRONMENT = {
     "POSTGRES_USER": "test-user",
     "POSTGRES_PASSWORD": "test-password",

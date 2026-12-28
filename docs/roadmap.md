@@ -32,7 +32,7 @@ Planned work:
 - Initial backend tests pass.
 - Project structure and setup instructions are documented.
 
-Status: Not started
+Status: ✅ Complete
 
 ---
 
@@ -57,7 +57,7 @@ Planned work:
 - Migrations can create and update the schema.
 - Database tests pass.
 
-Status: Not started
+Status: In progress
 
 ---
 
@@ -272,8 +272,8 @@ Status: Not started
 
 | Phase | Status |
 |---|---|
-| 1. Project Foundation | Not started |
-| 2. Database | Not started |
+| 1. Project Foundation | ✅ Complete |
+| 2. Database | In progress |
 | 3. Authentication | Not started |
 | 4. Core Backend | Not started |
 | 5. Core Frontend | Not started |
