@@ -345,7 +345,7 @@ Before they change anything, both commands check that:
 
 - The database is named `subtrack`.
 - The host is `127.0.0.1` or `localhost`. The commands always connect to `127.0.0.1`.
-- No environment variable is set whose name starts with `PG`, such as `PGHOSTADDR`. It could redirect the connection.
+- No environment variable is set whose name starts with `PG`, such as `PGHOSTADDR`. It could redirect the connection, so the commands refuse to connect.
 
 If a check fails, the command names it and changes nothing. There is no option to skip the checks. Correct the settings instead of changing the code or using another command.
 

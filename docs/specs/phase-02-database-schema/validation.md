@@ -2,7 +2,7 @@
 
 **Status:** Draft, awaiting review by the human developer
 
-**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. V1, V2 and V2a have passed at the end of Groups 1, 2 and 3. V3, V4, V5, V6 and V7 have also passed. Parts of them are repeated in Group 9. V8 and V9 have not been run yet.
+**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. V1, V2 and V2a have passed at the end of Groups 1, 2 and 3. V3, V4, V5, V6, V7 and V8 have also passed. Parts of them are repeated in Group 9. V9 has not been run yet.
 
 - **V1:** instructions approved on 2026-12-27.
 - **V2:** instructions approved on 2026-12-27. This does not approve the implementation of Group 2, which V2 requires before it may be run.
@@ -14,7 +14,7 @@
 - **V3, the part for Group 7:** revised after the first approval of V3. It now uses the safe migration command and checks all six tables and the applied revision. The revised instructions were approved on 2026-12-27. Revised afterwards for the connection rules and the login check directly before the command. This revision was approved on 2026-12-28 and covers only the instructions. Revised again to check all relevant files and to describe an uncertain result. This revision was approved on 2026-12-28 and covers only the instructions. Running this part was approved separately, and it passed on 2026-12-28.
 - **V6, the part for Group 7, and V7:** instructions approved on 2026-12-27. In V6, this part covers the seed command and the migration command. Revised afterwards for the connection rules and the login check directly before the command. The login check in V6 was also revised: it refuses every `PG*` variable before connecting and always connects to `127.0.0.1`. These revisions were approved on 2026-12-28 and cover only the instructions. The revised login check ran for the first time in Group 7 and succeeded. Revised again with tests of the migration function and of failures during the commit, and with stop conditions for the seed command. This revision was approved on 2026-12-28 and covers only the instructions. Running these checks was approved separately, and they passed on 2026-12-28.
 - **V6, the part "Test database":** instructions approved on 2026-12-27, including the review of the port protection before part A runs for the first time. This approval did not cover the implementation of Group 5 or the review of the rebuild function that part B requires. The implementation was approved separately on 2026-12-28. Part A was revised to require that a redirected connection is refused without contacting the unintended server, and this revision was approved on 2026-12-28. Part A passed on 2026-12-28. The review for part B and part B itself followed in Group 7. These approvals do not authorize Group 6, Group 7, applying the migration, adding seed data or any later implementation. The order for Group 7 was revised afterwards, and a block that repeated tests of part A was removed. This revision was approved on 2026-12-28 and covers only the instructions.
-- **V8:** instructions approved on 2026-12-27, after they were expanded and revised together with Group 8.
+- **V8:** instructions approved on 2026-12-27, after they were expanded and revised together with Group 8. Running the checks was approved separately, and V8 passed on 2026-12-28.
 
 The approvals for Group 7 listed above cover only the documentation. Implementing the group, running the tests, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) were each approved separately on 2026-12-28.
 
@@ -2456,6 +2456,35 @@ Select-String -Path README.md -Pattern 'alembic' | ForEach-Object { "$($_.LineNu
 - [ ] The human developer has read the new sections from top to bottom and could follow them without other documents.
 
 **What this check does not prove:** A complete first setup on a new computer is not tested, because the development database already contains the tables and sample data. The migration command and the seed command ran for the first time in Group 7. The update sequence is not tested as a whole either, including `git switch main` and `git pull --ff-only`, because the new code reaches `main` only after the merge. Record these limitations in the results.
+
+**Result: passed on 2026-12-28, after one correction of the README**
+
+| Check | Result |
+|---|---|
+| With PostgreSQL | 490 passed, 0 failed, 0 skipped. `Six tables each` and `Nothing changed` showed `True`. The numbers of rows and the fingerprints in the development database were the same before and after the tests. |
+| Without PostgreSQL, without the database tests | The database had stopped. 258 passed, 0 failed, 0 skipped, including all 33 tests from Phase 1. |
+| Without PostgreSQL, only the database tests | The command failed with exit code `1`, as required. All 232 tests ended with an error and the message that PostgreSQL could not be reached. None were skipped. |
+| Database afterwards | It was started again. The readiness check and the login check from V6 both ended with exit code `0`. |
+| Backend startup | `/health` returned `200 OK` with `{"status":"ok","database":"ok"}`. The backend code starts no migrations, and the log showed none. |
+| README commands | `alembic current` showed `0001 (head)`, and the query counted `2` sample users. All seven paths showed `True`. No `POSTGRES_*` or `PG*` variable was defined. |
+| README content | Claude compared the README with the points above and found one missing statement, described below. All links to sections of the README and to the roadmap work. |
+| Review | The human developer read the new README sections, could follow them without other documents, and approved them. |
+
+**Correction:** The README said that both commands check for variables whose names start with `PG`, but not that they refuse to connect if one is set. After approval, this was added to "Safety checks of both commands". A final check confirmed that the README contains the corrected sentence. No test was repeated, because only this sentence changed.
+
+**Deviations**
+
+- The block without PostgreSQL was run with the same protection as part A in V6: the tests ran only after the database had really stopped, and the database was started again in any case.
+- Claude started the backend in the background and stopped only this process, after checking its process ID, start time and command line. `Ctrl+C` was not used, so the check that the terminal is back in the repository root did not apply.
+- In step 1 of the confirmation that the database is running, Claude did not run `git rev-parse`, because the human developer handles all Git operations. `Test-Path docker-compose.yml` confirmed the folder.
+- The first attempt to run the block with the README commands stopped before any command ran, because Claude's script found two matching blocks in this document. The correct block then ran once.
+
+**Limitations**
+
+- A complete first setup on a new computer was not tested.
+- The update sequence as a whole was not tested, including `git switch main` and `git pull --ff-only`.
+- The commands for macOS and Linux were not tested. The README says so.
+- Links to external websites were not tested.
 
 ## V9 – Scope and final review
 

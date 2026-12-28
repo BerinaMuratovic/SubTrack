@@ -2,7 +2,7 @@
 
 **Status:** Draft, awaiting review by the human developer
 
-**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. Group 1 is complete, Group 2 is implemented, and Groups 3, 4, 5, 6 and 7 are complete. Groups 8 and 9 have not been implemented yet.
+**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. Group 1 is complete, Group 2 is implemented, and Groups 3, 4, 5, 6, 7 and 8 are complete. Group 9 has not been implemented yet.
 
 - **Group 1:** plan approved on 2026-12-27.
 - **Group 2:** plan approved on 2026-12-27.
@@ -11,7 +11,7 @@
 - **Group 5:** plan approved on 2026-12-27. It was revised afterwards, and the revised plan was approved on 2026-12-27. These approvals covered only the documentation. The implementation was approved separately on 2026-12-28. During its review, a security correction was found necessary: refusing `PGHOSTADDR` and always connecting to `127.0.0.1`. The correction, including the matching changes to this plan and to V6, was approved separately and implemented on 2026-12-28. The checks for Group 5 passed on 2026-12-28. `test_rebuild.py` was written, but it was not run in Group 5. The review required before its first run and the run itself followed in Group 7. These approvals do not authorize Group 6, Group 7, applying the migration, adding seed data or any later implementation.
 - **Group 6:** plan approved on 2026-12-27, after it was expanded and revised, including the tests M5a and M5b. This approval covered only the documentation. The following steps were each approved separately and completed on 2026-12-28: writing the tests, a correction that makes failed schema comparisons list every difference, checking that the test files load, and running the tests for V3, V4 and V5. M1, M2 and M5a run a downgrade in `subtrack_test`, so they were approved and run separately from the other tests of V3. The human developer compared `expected_schema.py` with the requirements and confirmed that it matches. All 200 tests passed on 2026-12-28, and the migration needed no correction. These approvals do not authorize Group 7, applying the migration to the development database `subtrack`, adding seed data or any later implementation.
 - **Group 7:** plan approved on 2026-12-27. Step 5 was revised afterwards to specify the order of the tests, and the revised step was approved on 2026-12-27. This covers only the documentation. Implementing the group, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) each need their own approval. The connection rules were revised afterwards: both commands refuse `PGHOSTADDR` before connecting and always connect to `127.0.0.1`. This revision was approved on 2026-12-28 and covers only the documentation. The group was revised again: the upgrade and Alembic's check share one tested transaction, failures before and during the commit are distinguished, and the test order and protection were clarified. This revision was approved on 2026-12-28 and covers only the documentation. The following steps were each approved separately and completed on 2026-12-28: the implementation, a correction of the port protection in two test files, a correction of `disconnect_clients()` in `fake_postgres.py` after two failed tests, running the tests, applying the migration (checkpoint 1) and running the seed command twice (checkpoint 2). All 490 tests passed. The results are recorded in V3, V6 and V7. These approvals do not authorize Group 8 or any later group.
-- **Group 8:** plan approved on 2026-12-27, after it was expanded and revised. This covers only the documentation. The changes to `README.md` described in this group have not been made and follow only after Groups 1 to 7.
+- **Group 8:** plan approved on 2026-12-27, after it was expanded and revised. This covers only the documentation. The following steps were each approved separately and completed on 2026-12-28: the changes to `README.md`, a more precise explanation of how to remove overriding variables, running the checks in V8, and adding one missing statement that V8 requires. The results are recorded in V8. These approvals do not authorize Group 9.
 
 **Needs fresh approval:** An approval above does not cover later revisions. No approved group currently has unapproved revisions.
 
@@ -1005,7 +1005,7 @@ If the command reports an uncertain result, or that the changes were saved but t
 
 **Checks:** V3 (only the part for Group 7), V6, V7
 
-## Group 8 – README
+## Group 8 – README ✅
 
 **Result:** A beginner can set up the database, add sample data and run the tests with only the README (R39).
 
