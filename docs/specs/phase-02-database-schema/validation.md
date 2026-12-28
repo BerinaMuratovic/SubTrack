@@ -1,8 +1,8 @@
 # Phase 2 – Database Schema: Validation
 
-**Status:** Draft, awaiting review by the human developer
+**Status:** All checks passed on 2026-12-28. Phase 2 is complete only after its pull request has been merged.
 
-**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. V1, V2 and V2a have passed at the end of Groups 1, 2 and 3. V3, V4, V5, V6, V7 and V8 have also passed. Parts of them are repeated in Group 9. V9 has not been run yet.
+**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. V1, V2 and V2a have passed at the end of Groups 1, 2 and 3. V3, V4, V5, V6, V7 and V8 have also passed. In Group 9, the required checks were repeated and V9 was run. All of them passed on 2026-12-28, as described under "Results" at the end of this document.
 
 - **V1:** instructions approved on 2026-12-27.
 - **V2:** instructions approved on 2026-12-27. This does not approve the implementation of Group 2, which V2 requires before it may be run.
@@ -15,12 +15,13 @@
 - **V6, the part for Group 7, and V7:** instructions approved on 2026-12-27. In V6, this part covers the seed command and the migration command. Revised afterwards for the connection rules and the login check directly before the command. The login check in V6 was also revised: it refuses every `PG*` variable before connecting and always connects to `127.0.0.1`. These revisions were approved on 2026-12-28 and cover only the instructions. The revised login check ran for the first time in Group 7 and succeeded. Revised again with tests of the migration function and of failures during the commit, and with stop conditions for the seed command. This revision was approved on 2026-12-28 and covers only the instructions. Running these checks was approved separately, and they passed on 2026-12-28.
 - **V6, the part "Test database":** instructions approved on 2026-12-27, including the review of the port protection before part A runs for the first time. This approval did not cover the implementation of Group 5 or the review of the rebuild function that part B requires. The implementation was approved separately on 2026-12-28. Part A was revised to require that a redirected connection is refused without contacting the unintended server, and this revision was approved on 2026-12-28. Part A passed on 2026-12-28. The review for part B and part B itself followed in Group 7. These approvals do not authorize Group 6, Group 7, applying the migration, adding seed data or any later implementation. The order for Group 7 was revised afterwards, and a block that repeated tests of part A was removed. This revision was approved on 2026-12-28 and covers only the instructions.
 - **V8:** instructions approved on 2026-12-27, after they were expanded and revised together with Group 8. Running the checks was approved separately, and V8 passed on 2026-12-28.
+- **V9:** running the checks as described was approved on 2026-12-28. V9 passed on the same day, after the human developer had confirmed its last point.
 
 The approvals for Group 7 listed above cover only the documentation. Implementing the group, running the tests, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) were each approved separately on 2026-12-28.
 
 **Needs fresh approval:** An approval above does not cover later revisions. No approved section currently has unapproved revisions.
 
-**Not approved yet:** V9.
+**Not approved yet:** No check in this document is waiting for approval. Pushing the branch, the pull request and its merge are not covered by the approvals above.
 
 Phase 2 is ready for review only when every check below passes. These commands work only after the corresponding group in `plan.md` has been implemented.
 
@@ -2521,13 +2522,75 @@ Completed during Group 9 with the actual results.
 
 | Check | Result | Date | Notes |
 |---|---|---|---|
-| V1 | Not run | | |
-| V2 | Not run | | |
-| V2a | Not run | | |
-| V3 | Not run | | |
-| V4 | Not run | | |
-| V5 | Not run | | |
-| V6 | Not run | | |
-| V7 | Not run | | |
-| V8 | Not run | | |
-| V9 | Not run | | |
+| V1 | Passed | 2026-12-28 | The specification was committed first, then the Group 1 documentation, then the first implementation. The human developer confirmed that both README sections describe the project correctly. |
+| V2 | Passed | 2026-12-28 | Only `alembic==1.20.1` was added. `Problems: 0`, `Same database: True`, `0001 (head)`, pool limit `0.5`. All 33 tests from Phase 1 passed. |
+| V2a | Passed | 2026-12-28 | 36 columns, 12 primary keys and unique rules, 7 foreign keys, 14 checks, 4 indexes and 12 relationships, with `Problems: 0`. |
+| V3 | Passed | 2026-12-28 | The development database had the revision `0001`, the required structure and 24 rows. The database tests passed in the complete suite. |
+| V4 | Passed | 2026-12-28 | Its tests passed in the complete suite. |
+| V5 | Passed | 2026-12-28 | Its tests passed in the complete suite. |
+| V6 | Passed | 2026-12-28 | Part A: 258 passed with the database stopped. Part B passed in the complete suite. Both real commands refused a wrong target with `All conditions met: True`. |
+| V7 | Passed | 2026-12-28 | The seed command ran twice, with exit code `0` and 0 added rows each time. All fingerprints stayed the same. Its automated tests passed in the complete suite. |
+| V8 | Passed | 2026-12-28 | 490 passed and `Nothing changed: True`. The health check needed a second attempt, as described below. |
+| V9 | Passed | 2026-12-28 | 32 changed files, all belonging to Phase 2. No secrets found, no features from later phases, and Alembic is the only new direct package. |
+
+### Completed checks in Group 9
+
+| Step | Check | Result |
+|---|---|---|
+| 1 | V1 | Passed |
+| 2 | V2, without the installation | Passed |
+| 3 | V2a | Passed |
+| 4 | V3, step 4 | Passed |
+| 5 | Part A of V6 and V8 without PostgreSQL | Passed. 258 tests passed. The 232 database tests ended with an error, as required, all with the message that PostgreSQL could not be reached. Afterwards, the readiness check and the login check ended with exit code `0`. |
+| 6 | V8, complete test suite | Passed. 490 passed, 0 failed, 0 skipped. The six tables in `subtrack` stayed unchanged. |
+| 7 | V6, refusing a wrong target | Passed. Both commands ended with exit code `1` and opened no connection to the listener. |
+| 8 | V8, backend startup and README commands | Passed after a second attempt at the backend part |
+| 9 | V7, running the seed command twice | Passed |
+| 10 | V9 | Passed |
+
+**Health check in step 8**
+
+| Attempt | Result |
+|---|---|
+| First | Incomplete. The backend started, but `/health` was never requested. Claude's script counted the programs on port 8000 incorrectly and therefore skipped the request. For the same reason, its check that the port was free was not reliable. The backend was stopped, and nothing was repeated without approval. |
+| Second | Passed. After the script had been corrected, port 8000 was free, and `/health` returned `200 OK` with `{"status":"ok","database":"ok"}`. The backend was stopped, and the port was free again. |
+
+The mistake was in Claude's temporary script, not in the project. In both attempts, the log showed no migrations, and the revision stayed `0001`. The README commands passed in the first attempt and were not repeated.
+
+### Approvals and confirmations in Group 9
+
+An approval only allowed a step to run. It does not say that the step passed.
+
+| Approved by the human developer on 2026-12-28 | Scope |
+|---|---|
+| Steps 1 to 4 | Approved together, read-only |
+| Step 5 | Approved separately, including stopping and restarting the database |
+| Step 6 | Approved separately, including the rebuild of `subtrack_test` |
+| Step 7 | Approved separately |
+| Step 8 | Approved separately. Repeating the backend part was approved again after the first attempt. |
+| Step 9 | Approved separately, including both runs of the seed command on `subtrack` |
+| Step 10 | Approved separately, read-only |
+
+These approvals do not include recording the results in this document and in `plan.md`, which needs its own approval. They also do not include pushing the branch, creating or merging the pull request, or marking Phase 2 as complete in the roadmap.
+
+The human developer also confirmed that:
+
+- The README sections "Current status" and "Get the code" describe the project correctly.
+- The PostgreSQL port was not forwarded to another server before step 6.
+- They have reviewed and understood the Phase 2 changes at a project level.
+- They have checked the two invented passwords in the tests, and neither is a password that they use.
+
+### Deviations in Group 9
+
+- Part A of V6 and the part of V8 without PostgreSQL ran together, so the database was stopped only once.
+- The complete suite in step 6 also counts for the test files that V3 to V7 list separately. It replaced "Complete test suite before checkpoint 1", which expects a database without tables.
+- Steps 3 and 4 ran at the same time. Both only read.
+- Earlier human reviews of the models, the generated SQL, the migration and the rebuild function were not repeated, because these files had not changed since. After Group 3, `requirements.md` had changed only in its approval notes and in section 4.1.
+- Claude ran the approved blocks with a script that stopped if an important result was missing.
+- Claude stopped the backend by its process ID instead of with `Ctrl+C`, after checking its parent process, start time and command line. In step 5, `Test-Path docker-compose.yml` replaced `git rev-parse`.
+
+### Limitations
+
+- The limitations recorded in V8 still apply.
+- The migration command was not run again on the development database.
+- The automatic search for secrets found nine matches, but no actual secret. Claude assessed all nine as harmless: two markers that replace a password hash, three placeholders for a password hash in tests, two invented passwords for the fake test server, and two lines of code that only check whether a password was used. Claude did not compare the matches with the real password, because it does not read `.env`.

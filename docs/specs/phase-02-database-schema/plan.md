@@ -1,8 +1,8 @@
 # Phase 2 – Database Schema: Implementation Plan
 
-**Status:** Draft, awaiting review by the human developer
+**Status:** Implemented and validated on 2026-12-28. Phase 2 is complete only after its pull request has been merged.
 
-**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. Group 1 is complete, Group 2 is implemented, and Groups 3, 4, 5, 6, 7 and 8 are complete. Group 9 has not been implemented yet.
+**Approved so far:** Unless stated otherwise, these approvals apply only to the instructions. All nine groups of this plan are complete.
 
 - **Group 1:** plan approved on 2026-12-27.
 - **Group 2:** plan approved on 2026-12-27.
@@ -12,10 +12,11 @@
 - **Group 6:** plan approved on 2026-12-27, after it was expanded and revised, including the tests M5a and M5b. This approval covered only the documentation. The following steps were each approved separately and completed on 2026-12-28: writing the tests, a correction that makes failed schema comparisons list every difference, checking that the test files load, and running the tests for V3, V4 and V5. M1, M2 and M5a run a downgrade in `subtrack_test`, so they were approved and run separately from the other tests of V3. The human developer compared `expected_schema.py` with the requirements and confirmed that it matches. All 200 tests passed on 2026-12-28, and the migration needed no correction. These approvals do not authorize Group 7, applying the migration to the development database `subtrack`, adding seed data or any later implementation.
 - **Group 7:** plan approved on 2026-12-27. Step 5 was revised afterwards to specify the order of the tests, and the revised step was approved on 2026-12-27. This covers only the documentation. Implementing the group, applying the migration (checkpoint 1) and running the seed command (checkpoint 2) each need their own approval. The connection rules were revised afterwards: both commands refuse `PGHOSTADDR` before connecting and always connect to `127.0.0.1`. This revision was approved on 2026-12-28 and covers only the documentation. The group was revised again: the upgrade and Alembic's check share one tested transaction, failures before and during the commit are distinguished, and the test order and protection were clarified. This revision was approved on 2026-12-28 and covers only the documentation. The following steps were each approved separately and completed on 2026-12-28: the implementation, a correction of the port protection in two test files, a correction of `disconnect_clients()` in `fake_postgres.py` after two failed tests, running the tests, applying the migration (checkpoint 1) and running the seed command twice (checkpoint 2). All 490 tests passed. The results are recorded in V3, V6 and V7. These approvals do not authorize Group 8 or any later group.
 - **Group 8:** plan approved on 2026-12-27, after it was expanded and revised. This covers only the documentation. The following steps were each approved separately and completed on 2026-12-28: the changes to `README.md`, a more precise explanation of how to remove overriding variables, running the checks in V8, and adding one missing statement that V8 requires. The results are recorded in V8. These approvals do not authorize Group 9.
+- **Group 9:** steps 1 to 4 of the final validation were approved together, and steps 5 to 10 each separately. All checks passed on 2026-12-28. The backend part of step 8 was repeated after a separate approval, because a mistake in Claude's script had skipped the health check. The results and approvals are recorded at the end of `validation.md`. These approvals do not authorize pushing the branch, creating or merging the pull request, or marking Phase 2 as complete in the roadmap.
 
 **Needs fresh approval:** An approval above does not cover later revisions. No approved group currently has unapproved revisions.
 
-**Not approved yet:** Group 9.
+**Not approved yet:** No group of this plan is waiting for approval. Pushing the branch, the pull request and its merge are not covered by the approvals above.
 
 This plan implements the approved `requirements.md`. Groups are completed in order, and each finished group is marked with ✅. Checks such as V3 refer to `validation.md`.
 
@@ -1174,7 +1175,7 @@ Get-ChildItem Env: | Where-Object { $_.Name -like 'POSTGRES_*' -or $_.Name -like
 
 **Checks:** V8
 
-## Group 9 – Final validation and handover
+## Group 9 – Final validation and handover ✅
 
 **Result:** Phase 2 is ready for human review.
 
