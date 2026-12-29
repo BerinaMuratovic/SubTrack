@@ -87,7 +87,7 @@ References such as D1 point to the approved decisions in section 4.
 
 - **R21.** "Own account" contains only `id` and `email`.
 - **R22.** Requests that can change data are refused with `403` if they contain an `Origin` header that is not listed in `CORS_ORIGINS`. Requests without this header are accepted for tests and non-browser clients. A missing header is **not** proof that a request is safe: such a request must still pass all other checks, such as login and input validation. Checking `Origin` and using `SameSite` cookies are two layers of protection against requests from other websites (CSRF). They do not guarantee protection against every kind of request.
-- **R23.** If the database is unavailable, all four endpoints answer `503` without internal details, including logout. Each use of a database connection has the same 4-second limit as the health check.
+- **R23.** If the database is unavailable, every request that needs it gets `503` without internal details. This applies to registration, login, and to logout and `/auth/me` with a session cookie. Without a session cookie, logout and `/auth/me` do not need the database and answer `204` and `401` as usual. Each use of a database connection has the same 4-second limit as the health check.
 - **R24.** Responses with account data are not stored by the browser.
 - **R25.** `GET /health` stays public and unchanged.
 

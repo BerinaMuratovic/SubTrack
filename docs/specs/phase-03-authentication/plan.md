@@ -103,7 +103,7 @@ If any step fails, the transaction is undone, and the old session stays valid (R
 
 **Checks:** V4, V5, V7
 
-## Group 5 – API endpoints and current user
+## Group 5 – API endpoints and current user ✅
 
 | File | Responsibility |
 |---|---|

@@ -64,7 +64,7 @@ The `Origin` check and `SameSite` cookies are layers of protection. Passing thes
 ## V7 – Database availability
 
 - [ ] No database connection is in use while a password is hashed or checked.
-- [ ] If the database is unavailable, all four endpoints give `503` without internal details.
+- [ ] If the database is unavailable, registration and login give `503` without internal details, and so do logout and `/auth/me` with a session cookie. Without a cookie, logout gives `204` and `/auth/me` gives `401`.
 - [ ] The pool limit is still `0.5`, and `/health` works as before.
 - [ ] The application creates only one engine, in `main.py`, and all endpoints use it.
 
