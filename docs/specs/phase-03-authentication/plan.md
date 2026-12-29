@@ -41,7 +41,7 @@ The versions were looked up on 2026-12-29 without installing them. The installat
 
 **Checks:** V1
 
-## Group 2 – Hashing package and new setting
+## Group 2 – Hashing package and new setting ✅
 
 1. Add `argon2-cffi==25.1.0` to `backend/requirements.txt` and install it.
 2. Add `session_cookie_secure` to `backend/app/config.py`, and `SESSION_COOKIE_SECURE=false` to `.env.example` and the test settings.
