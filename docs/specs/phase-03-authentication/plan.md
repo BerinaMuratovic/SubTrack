@@ -62,7 +62,7 @@ The versions were looked up on 2026-12-29 without installing them. The installat
 
 **Checks:** V3
 
-## Group 4 – Passwords and sessions
+## Group 4 – Passwords and sessions ✅
 
 | File | Responsibility |
 |---|---|

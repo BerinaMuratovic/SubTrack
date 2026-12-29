@@ -1,7 +1,8 @@
 """Opens checked connections for the database tests and prepares subtrack_test.
 
-Every connection of the database tests must come from open_connection. The names
-of the two allowed databases are fixed here and never come from the settings.
+Every connection of the database tests must come from open_connection or
+open_test_engine. The names of the two allowed databases are fixed here and never
+come from the settings.
 """
 
 import os
@@ -13,7 +14,7 @@ import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Connection, Engine, text
+from sqlalchemy import Connection, Engine, event, text
 from sqlalchemy.exc import DBAPIError
 
 from app.config import Settings
@@ -93,6 +94,31 @@ def open_connection(settings: Settings, database: str) -> Iterator[Connection]:
     finally:
         # Close the connection completely instead of keeping it in the pool.
         engine.dispose()
+
+
+@contextmanager
+def open_test_engine(settings: Settings) -> Iterator[Engine]:
+    """Provide an engine for subtrack_test that checks each connection before use.
+
+    Only for code that opens and saves its own transactions.
+    """
+    check_settings(settings)
+    engine = create_database_engine(
+        settings.model_copy(
+            update={"postgres_db": TEST_DATABASE, "postgres_host": "127.0.0.1"}
+        )
+    )
+    event.listen(engine, "engine_connect", _verify_before_use)
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+
+
+def _verify_before_use(connection: Connection) -> None:
+    _verify(connection, TEST_DATABASE)
+    # The checks only read. End their transaction, so that the test starts its own.
+    connection.rollback()
 
 
 def _connect(engine: Engine) -> Connection:

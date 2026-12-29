@@ -8,16 +8,19 @@ from typing import Any
 
 import psycopg
 from sqlalchemy import URL, Engine, create_engine, event
+from sqlalchemy.orm import Session
 
 from app.config import Settings
 
 # Psycopg does not support a shorter connection timeout than 2 seconds.
 CONNECT_TIMEOUT_SECONDS = 2
 # Applies to every use of the engine, not only to the health check.
-# Reconsider this value when Phase 3 adds normal application queries.
+# Slow work such as password hashing must not hold a connection.
 POOL_TIMEOUT_SECONDS = 0.5
 # The longest wait for one answer. Used only inside time_limit.
 RESPONSE_TIMEOUT_SECONDS = 1
+# The longest time for one use of database_session.
+SESSION_TIMEOUT_SECONDS = 4
 
 # The time at which the current operation must end, or None without a limit.
 # Each request has its own value, so requests cannot affect each other.
@@ -82,8 +85,17 @@ def create_database_engine(settings: Settings) -> Engine:
         # Replace connections that broke, for example after a database restart.
         pool_pre_ping=True,
         pool_timeout=POOL_TIMEOUT_SECONDS,
+        # Keep the values of a failed query out of error messages.
+        hide_parameters=True,
         connect_args={"connect_timeout": CONNECT_TIMEOUT_SECONDS},
     )
     # Make the engine use LimitedConnection.
     event.listen(engine, "do_connect", _connect)
     return engine
+
+
+@contextmanager
+def database_session(engine: Engine) -> Iterator[Session]:
+    """Save all changes in this block together, or none of them."""
+    with time_limit(SESSION_TIMEOUT_SECONDS), Session(engine) as session, session.begin():
+        yield session
