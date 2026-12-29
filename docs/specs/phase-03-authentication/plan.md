@@ -49,7 +49,7 @@ The versions were looked up on 2026-12-29 without installing them. The installat
 
 **Checks:** V2
 
-## Group 3 – Table `sessions` and migration `0002`
+## Group 3 – Table `sessions` and migration `0002` ✅
 
 1. Add the model `UserSession` for the table `sessions` to `backend/app/models.py`. The name avoids confusion with SQLAlchemy's own `Session`.
 2. Write `backend/migrations/versions/0002_create_sessions.py` by hand. It creates only this table, its rules and the index `ix_sessions_user_id`. The downgrade removes only this table.

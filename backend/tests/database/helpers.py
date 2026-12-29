@@ -7,6 +7,7 @@ Table and column names in the SQL come only from the test code, never from input
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
+from hashlib import sha256
 from typing import Any
 
 import pytest
@@ -19,6 +20,7 @@ from tests.database.expected_schema import EXPECTED_SCHEMA
 TABLES = tuple(EXPECTED_SCHEMA)
 RENEWAL_DATE = date(2030, 1, 15)
 PAST = datetime(2020, 1, 1, 12, 0, tzinfo=UTC)
+FUTURE = datetime(2100, 1, 1, 12, 0, tzinfo=UTC)
 
 # PostgreSQL's codes for the types of errors.
 NOT_NULL_VIOLATION = "23502"
@@ -131,11 +133,13 @@ def read_row(connection: Connection, table: str, row: Row) -> Row:
     return dict(result.mappings().one())
 
 
-def read_all_rows(connection: Connection) -> dict[RowKey, Row]:
-    """Read every row of all six tables from PostgreSQL."""
+def read_all_rows(
+    connection: Connection, tables: Iterable[str] = TABLES
+) -> dict[RowKey, Row]:
+    """Read every row of all tables, or of the given ones, from PostgreSQL."""
     return by_key(
         (table, dict(row))
-        for table in TABLES
+        for table in tables
         for row in connection.execute(text(f"SELECT * FROM {table}")).mappings()
     )
 
@@ -209,10 +213,19 @@ def notification_values(subscription: Row, days_before: int = 7) -> Row:
     }
 
 
+def session_values(user: Row, token: str = "first-token") -> Row:
+    """Return a login session. The email makes the hash different for each user."""
+    return {
+        "user_id": user["id"],
+        "token_hash": sha256(f"{user['email']} {token}".encode()).hexdigest(),
+        "expires_at": FUTURE,
+    }
+
+
 def create_user_with_data(
     connection: Connection, email: str = "ana@example.com"
 ) -> dict[str, Row]:
-    """Save a user with one connected row in each of the other five tables."""
+    """Save a user with one connected row in each of the other six tables."""
     user = insert_row(connection, "users", user_values(email))
     category = insert_row(connection, "categories", category_values(user))
     subscription = insert_row(
@@ -232,6 +245,7 @@ def create_user_with_data(
         "reminder_notifications": insert_row(
             connection, "reminder_notifications", notification_values(subscription)
         ),
+        "sessions": insert_row(connection, "sessions", session_values(user)),
     }
 
 
@@ -253,6 +267,8 @@ def new_values(connection: Connection, table: str, rows: dict[str, Row]) -> Row:
         return connection_values(subscription, rule)
     if table == "reminder_notifications":
         return notification_values(subscription, days_before=14)
+    if table == "sessions":
+        return session_values(user, "second-token")
     raise ValueError(f"Unknown table: {table}")
 
 
@@ -260,7 +276,7 @@ def new_values(connection: Connection, table: str, rows: dict[str, Row]) -> Row:
 
 
 def read_existing_tables(connection: Connection) -> set[str]:
-    """Return which of the six tables exist."""
+    """Return which of the application's tables exist."""
     names = connection.scalars(
         text("SELECT tablename::text FROM pg_tables WHERE schemaname = 'public'")
     )
@@ -268,7 +284,7 @@ def read_existing_tables(connection: Connection) -> set[str]:
 
 
 def read_description(connection: Connection) -> Description:
-    """Read how PostgreSQL describes the six tables. Other tables are ignored.
+    """Read how PostgreSQL describes the tables in TABLES. Other tables are ignored.
 
     Values: (type, required, default, identity) for a column, (kind, definition) for
     a constraint and (definition,) for an index.

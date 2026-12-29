@@ -25,7 +25,7 @@ def test_i1_check_names_the_table_with_a_row(connection: Connection) -> None:
         check_tables_are_empty(connection)
 
 
-def test_i1_check_looks_at_all_six_tables(connection: Connection) -> None:
+def test_i1_check_looks_at_all_tables(connection: Connection) -> None:
     create_user_with_data(connection)
     assert find_filled_tables(connection) == list(TABLES)
 

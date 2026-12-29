@@ -97,7 +97,7 @@ def test_upgrade_and_check_succeed_in_one_transaction(
         assert read_transaction_status(connection) == TransactionStatus.INTRANS
         check_same_description(start.description, read_description(connection))
         check_tables_are_new(connection, start)
-        assert read_versions(connection) == ["0001"]
+        assert read_versions(connection) == ["0002"]
         roll_back(connection)
 
     check_everything_is_restored(database_settings, start)

@@ -1,4 +1,4 @@
-"""Describes the six database tables.
+"""Describes the seven database tables.
 
 These models only describe the tables. The tables are created by Alembic.
 
@@ -314,4 +314,34 @@ class ReminderNotification(Base):
             "(status = 'sent') = (sent_at IS NOT NULL)",
             name="ck_reminder_notifications_sent_at_matches_status",
         ),
+    )
+
+
+class UserSession(Base):
+    """A login in one browser. It ends at expires_at or when the user logs out."""
+
+    __tablename__ = "sessions"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True))
+    user_id: Mapped[int] = mapped_column(BigInteger)
+    # The SHA-256 hash of the token. The token itself is never stored.
+    token_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_sessions"),
+        ForeignKeyConstraint(
+            ["user_id"], ["users.id"], name="fk_sessions_user", ondelete="CASCADE"
+        ),
+        UniqueConstraint("token_hash", name="uq_sessions_token_hash"),
+        CheckConstraint(
+            "token_hash ~ '^[0-9a-f]{64}$'", name="ck_sessions_token_hash_format"
+        ),
+        CheckConstraint(
+            "expires_at > created_at", name="ck_sessions_expires_after_creation"
+        ),
+        Index("ix_sessions_user_id", "user_id"),
     )

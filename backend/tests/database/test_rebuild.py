@@ -22,6 +22,7 @@ TABLES = (
     "reminder_rules",
     "subscription_reminder_rules",
     "reminder_notifications",
+    "sessions",
 )
 
 

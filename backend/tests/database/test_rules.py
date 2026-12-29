@@ -4,6 +4,7 @@ These tests use plain SQL, so that only PostgreSQL can accept, reject or fill in
 value. Each invalid value is the only difference from otherwise valid data.
 """
 
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
@@ -40,6 +41,7 @@ TABLES_WITH_ID = (
     "subscriptions",
     "reminder_rules",
     "reminder_notifications",
+    "sessions",
 )
 
 
@@ -83,6 +85,7 @@ def check_rejected(
             ("users", "email", value)
             for value in ("ana@example.com", "ana.b+test@mail.example.com")
         ),
+        ("sessions", "token_hash", "0123456789abcdef" * 4),
         # The combinations below test every allowed status.
     ],
 )
@@ -163,6 +166,11 @@ def test_c1_valid_value(
                 "ana@exam ple.com",
             )
         ),
+        # Empty, too short, capitals, and a letter that is not hexadecimal.
+        *(
+            ("sessions", "token_hash", value, "ck_sessions_token_hash_format")
+            for value in ("", "a" * 63, "A" * 64, "g" * 64)
+        ),
     ],
 )
 def test_c1_invalid_value(
@@ -215,6 +223,24 @@ def test_c1_notification_status_and_sending_time(
             notification,
             changes,
             "ck_reminder_notifications_sent_at_matches_status",
+        )
+
+
+@pytest.mark.parametrize("seconds", [-1, 0, 1], ids=["before", "equal", "after"])
+def test_c1_session_ends_after_its_creation(
+    connection: Connection, rows: dict[str, Row], seconds: int
+) -> None:
+    session = rows["sessions"]
+    changes = {"expires_at": session["created_at"] + timedelta(seconds=seconds)}
+    if seconds > 0:
+        check_accepted(connection, "sessions", session, changes)
+    else:
+        check_rejected(
+            connection,
+            "sessions",
+            session,
+            changes,
+            "ck_sessions_expires_after_creation",
         )
 
 
@@ -424,6 +450,7 @@ def test_c5_optional_column_accepts_null(
         ("subscriptions", {"status": "active"}, ["created_at", "updated_at"]),
         ("reminder_rules", {}, ["created_at"]),
         ("reminder_notifications", {"status": "pending"}, ["created_at"]),
+        ("sessions", {}, ["created_at"]),
     ],
     ids=TABLES_WITH_ID,
 )
@@ -468,6 +495,7 @@ def test_c6_postgresql_fills_in_defaults(
             ["subscription_id", "renewal_date", "days_before"],
             "uq_reminder_notifications_subscription_renewal_days",
         ),
+        ("sessions", ["token_hash"], "uq_sessions_token_hash"),
     ],
 )
 def test_c7_duplicate_is_rejected(

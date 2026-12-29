@@ -1,4 +1,6 @@
-"""Compares the migration with the requirements and the models (M1 to M5b in V3).
+"""Compares the migrations with the requirements and the models.
+
+M1 to M5b come from V3 of Phase 2, and M6 from V3 of Phase 3.
 
 Alembic uses the checked connection of the test and its open transaction. The fixture
 rolls everything back afterwards, including removed tables and alembic_version.
@@ -15,11 +17,15 @@ from tests.database.helpers import (
     Description,
     check_same_description,
     check_tables_are_empty,
+    create_user_with_data,
     find_differences,
+    find_filled_tables,
+    read_all_rows,
     read_description,
     read_existing_tables,
     set_lock_timeout,
 )
+from tests.database.test_rebuild import read_objects, read_versions
 from tests.safe_test_database import alembic_config, upgrade_to_head
 
 PRICE_CHECK = "ck_subscriptions_price_finite_non_negative"
@@ -73,7 +79,7 @@ def prepare_for_requirements(description: Description) -> Description:
 
 
 def check_is_complete(description: Description) -> None:
-    """Confirm that a description contains all six tables and their CHECK rules."""
+    """Confirm that a description contains all tables and their CHECK rules."""
     assert {table for table, _, _ in description} == set(TABLES)
     checks = {
         (table, name)
@@ -154,3 +160,33 @@ def test_m5b_comparison_detects_a_changed_condition(connection: Connection) -> N
 
     assert list(differences) == [("subscriptions", "constraint", PRICE_CHECK)]
     check_same_description(original, read_description(connection))
+
+
+def test_m6_sessions_migration_changes_nothing_else(connection: Connection) -> None:
+    old_tables = [table for table in TABLES if table != "sessions"]
+    create_user_with_data(connection)
+    rows = read_all_rows(connection, old_tables)
+    assert {table for table, _ in rows} == set(old_tables)
+
+    command.downgrade(alembic_config(connection), "0001")
+    assert read_versions(connection) == ["0001"]
+    assert read_existing_tables(connection) == set(old_tables)
+    assert read_all_rows(connection, old_tables) == rows
+    objects = read_objects(connection)
+    description = read_description(connection)
+
+    upgrade_to_head(connection)
+    assert read_versions(connection) == ["0002"]
+    assert read_existing_tables(connection) == set(TABLES)
+    assert read_all_rows(connection, old_tables) == rows
+    # Only the six old tables contain rows, so the new table is empty.
+    assert find_filled_tables(connection) == old_tables
+    # The same OIDs prove that no existing table was built again.
+    assert objects.items() <= read_objects(connection).items()
+    assert description.items() <= read_description(connection).items()
+
+    command.downgrade(alembic_config(connection), "0001")
+    assert read_versions(connection) == ["0001"]
+    assert read_all_rows(connection, old_tables) == rows
+    assert read_objects(connection) == objects
+    check_same_description(description, read_description(connection))

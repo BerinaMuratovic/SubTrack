@@ -3,7 +3,7 @@
 from app.models import Base
 
 
-def test_all_phase_2_tables_are_registered() -> None:
+def test_all_tables_are_registered() -> None:
     expected_tables = {
         "users",
         "categories",
@@ -11,6 +11,7 @@ def test_all_phase_2_tables_are_registered() -> None:
         "reminder_rules",
         "subscription_reminder_rules",
         "reminder_notifications",
+        "sessions",
     }
 
     missing_tables = expected_tables - set(Base.metadata.tables)
