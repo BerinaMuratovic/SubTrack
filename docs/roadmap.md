@@ -57,7 +57,7 @@ Planned work:
 - Migrations can create and update the schema.
 - Database tests pass.
 
-Status: In progress
+Status: ✅ Complete
 
 ---
 
@@ -73,6 +73,7 @@ Planned work:
 - Authentication token or session handling.
 - Protected API endpoints.
 - Protected frontend routes.
+- Simple registration and login pages.
 - User-specific data access.
 - Authentication and authorization tests.
 
@@ -83,7 +84,7 @@ Planned work:
 - Users cannot access another user's private data.
 - Authentication tests pass.
 
-Status: Not started
+Status: In progress
 
 ---
 
@@ -98,6 +99,8 @@ Planned work:
 - Implement subscription status management.
 - Validate API inputs.
 - Add user-specific authorization.
+- Use the current-user check from Phase 3 for every subscription and category query.
+- Prove with tests that one user cannot access another user's records.
 - Implement relevant spending calculations.
 - Write backend unit tests.
 
@@ -116,7 +119,7 @@ Status: Not started
 **Goal:** Build the React interface and connect it to the backend.
 
 Planned work:
-- Implement registration and login pages.
+- Complete the design of the registration and login pages.
 - Implement the main dashboard.
 - Implement subscription list and details.
 - Implement subscription creation and editing forms.
@@ -220,6 +223,9 @@ Planned work:
 - Configure production PostgreSQL.
 - Define infrastructure using Terraform.
 - Configure production environment variables and secrets.
+- Implement and test a limit on login attempts before public deployment.
+- Send the session cookie only over HTTPS.
+- Make the frontend and API reachable under one website.
 - Deploy frontend and backend.
 - Configure GitHub Actions.
 - Run tests on every pull request.
@@ -273,8 +279,8 @@ Status: Not started
 | Phase | Status |
 |---|---|
 | 1. Project Foundation | ✅ Complete |
-| 2. Database | In progress |
-| 3. Authentication | Not started |
+| 2. Database | ✅ Complete |
+| 3. Authentication | In progress |
 | 4. Core Backend | Not started |
 | 5. Core Frontend | Not started |
 | 6. n8n Automation | Not started |
