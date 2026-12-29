@@ -32,3 +32,4 @@ class Settings(BaseSettings):
     postgres_host: str
     postgres_port: int = Field(ge=1, le=65535)
     cors_origins: list[str]
+    session_cookie_secure: bool

@@ -33,7 +33,7 @@ This plan implements `requirements.md`. References such as R12 point to that fil
 
 The versions were looked up on 2026-12-29 without installing them. The installation and the TypeScript build must confirm the compatibility. If there is a problem, work stops, and Claude does not choose another version independently.
 
-## Group 1 – Specification and roadmap
+## Group 1 – Specification and roadmap ✅
 
 1. The human developer creates the branch `feature/phase-3-authentication` from `main`.
 2. Create `requirements.md`, `plan.md` and `validation.md` in `docs/specs/phase-03-authentication/`. ⏸ The human developer reviews and commits them.
