@@ -139,7 +139,7 @@ If the result is unexpected, work stops. The command is not repeated, and no dow
 
 **Checks:** V9
 
-## Group 8 – README
+## Group 8 – README ✅
 
 Update the README with the new settings, the update steps, the seven tables, account creation, the new files in the project structure and troubleshooting. One entry covers the case that `frontend/.env` still contains the old address.
 
