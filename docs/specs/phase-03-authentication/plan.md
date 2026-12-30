@@ -128,7 +128,7 @@ If the result is unexpected, work stops. The command is not repeated, and no dow
 
 **Checks:** V8
 
-## Group 7 – Frontend
+## Group 7 – Frontend ✅
 
 1. Install `react-router` and add the proxy to `frontend/vite.config.ts`.
 2. Change `VITE_API_URL` to `/api` in `frontend/.env.example`. ⏸ The human developer makes the same change in `frontend/.env`.
