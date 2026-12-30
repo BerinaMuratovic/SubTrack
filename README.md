@@ -4,22 +4,23 @@ SubTrack is a web application for managing recurring subscriptions in one place.
 
 ## Current status
 
-The project contains the foundation from Phase 1 and the database from Phase 2:
+The project contains the foundation from Phase 1, the database from Phase 2 and the user accounts from Phase 3:
 
-- A web page that shows whether the backend and database are available.
-- A backend with a `/health` endpoint.
-- A local PostgreSQL database with six tables: users, categories, subscriptions, reminder rules, the connections between subscriptions and reminder rules, and reminder notifications.
+- Pages for registration and login, and a start page that only logged-in users can open.
+- A message on every page that shows whether the backend and database are available.
+- A backend with endpoints for accounts and a `/health` endpoint.
+- A local PostgreSQL database with seven tables: users, sessions, categories, subscriptions, reminder rules, the connections between subscriptions and reminder rules, and reminder notifications.
 - A command that creates and updates the tables, and an optional command that adds sample data.
 - Automated backend and database tests.
 
-**User accounts and subscription management are not implemented yet.** The planned phases are described in the [roadmap](docs/roadmap.md).
+**Subscription management is not implemented yet.** The planned phases are described in the [roadmap](docs/roadmap.md).
 
 ## Technology stack
 
 | Part | Technology |
 |---|---|
-| Frontend | React 19, TypeScript 7, Vite 8 |
-| Backend | Python 3.14, FastAPI, SQLAlchemy, Alembic |
+| Frontend | React 19, React Router 8, TypeScript 7, Vite 8 |
+| Backend | Python 3.14, FastAPI, SQLAlchemy, Alembic, Argon2 for password hashing |
 | Database | PostgreSQL 17, running in Docker |
 | Tests | pytest |
 
@@ -64,12 +65,14 @@ SubTrack/
 │   │   ├── main.py           creates the FastAPI application
 │   │   ├── config.py         reads and checks the settings
 │   │   ├── database.py       configures the database connection
-│   │   ├── models.py         describes the six tables
+│   │   ├── models.py         describes the seven tables
+│   │   ├── schemas.py        checks the input and describes the answers
+│   │   ├── dependencies.py   checks who is logged in and which website sends a request
 │   │   ├── connection_checks.py    checks which database a connection uses
 │   │   ├── migrate_development.py  creates or updates the tables
 │   │   ├── seed.py           adds the sample data
-│   │   ├── routes/           handles requests, such as GET /health
-│   │   └── services/         contains the logic, such as the database check
+│   │   ├── routes/           handles requests, such as POST /auth/login
+│   │   └── services/         contains the logic, such as password hashing
 │   └── tests/                automated backend tests
 │       └── database/         tests that need PostgreSQL
 ├── frontend/
@@ -77,16 +80,19 @@ SubTrack/
 │   ├── package.json          npm packages and commands
 │   ├── package-lock.json     exact versions of all npm packages
 │   ├── index.html            the page that loads the React application
-│   ├── vite.config.ts        Vite settings, including port 5173
+│   ├── vite.config.ts        Vite settings: port 5173 and forwarding /api to the backend
 │   ├── tsconfig.json         TypeScript settings
 │   ├── tsconfig.app.json     TypeScript settings for the browser code
 │   ├── tsconfig.node.json    TypeScript settings for vite.config.ts
 │   ├── public/               the browser tab icon
 │   └── src/
 │       ├── main.tsx          starts React
-│       ├── App.tsx           the SubTrack page
+│       ├── App.tsx           decides which address shows which page
+│       ├── auth.tsx          knows whether the user is logged in
 │       ├── index.css         styling
-│       └── api/health.ts     asks the backend for its status
+│       ├── api/              sends requests to the backend
+│       ├── components/       parts that several pages use
+│       └── pages/            the registration, login and start pages
 └── docs/                     project description, roadmap and specifications
 ```
 
@@ -130,7 +136,9 @@ Save the file before you start the database for the first time. Make sure you ed
 
 Keep the example values of `POSTGRES_DB` and `POSTGRES_HOST`. The database commands below work only with them.
 
-You do not need to change `frontend/.env`.
+Keep `SESSION_COOKIE_SECURE=false` on your computer. With `true`, browsers send the login cookie only over HTTPS. The published website will need `true`.
+
+You do not need to change the new `frontend/.env`. Its address `/api` makes Vite forward requests to the backend, so the browser sees only one website. The login cookie needs this.
 
 ### 3. Install the backend packages
 
@@ -169,7 +177,7 @@ cd backend
 cd ..
 ```
 
-This creates the six empty tables. [Create or update the tables](#create-or-update-the-tables) explains the command.
+This creates the seven empty tables. [Create or update the tables](#create-or-update-the-tables) explains the command.
 
 ### 7. Add sample data (optional)
 
@@ -223,7 +231,7 @@ Your data is kept. Do not use `docker compose down -v`, because it permanently d
 
 ## Check that it works
 
-The page at <http://localhost:5173> shows one of these messages:
+Every page at <http://localhost:5173> shows one of these messages:
 
 | Message | Meaning |
 |---|---|
@@ -245,7 +253,20 @@ curl.exe -i http://127.0.0.1:8000/health
 | Database available | `200` | `{"status":"ok","database":"ok"}` |
 | Database unavailable | `503` | `{"status":"error","database":"unavailable"}` |
 
-The API documentation is at <http://127.0.0.1:8000/docs> while the backend is running.
+The API documentation is at <http://127.0.0.1:8000/docs> while the backend is running. The backend rejects browser requests that can change data with `403` if their origin is not in `CORS_ORIGINS`. The origin is the address of the website that sends the request. With the example settings, this also affects **Try it out** on the documentation page, for example for `POST /auth/login`.
+
+## Create an account
+
+1. Open <http://localhost:5173>. Without a login, you are sent to the login page.
+2. Select **Register**.
+3. Enter an email address and a password with 15 to 128 characters. Spaces are allowed, so a sentence works well. Do not use a password from another website.
+4. Select **Create account**. You are now logged in, and the start page shows your email.
+
+- The account exists only in your local database. SubTrack does not send a confirmation email.
+- Each email can have only one account. Capital and small letters make no difference.
+- A login lasts 7 days, even if you restart SubTrack. After that, log in again.
+- **Log out** ends the login only in the browser you are using.
+- A forgotten password cannot be reset yet.
 
 ## Update an existing installation
 
@@ -262,7 +283,23 @@ Do not copy the settings files again, because this would overwrite your settings
 
    `--ff-only` updates the branch only if no merge is necessary. If Git reports an error, for example because of local changes, stop and resolve it first. Do not force the update or delete local changes.
 
-3. Update the backend packages:
+3. Compare your settings files with the example files. Add missing settings, but keep your own password.
+
+   Phase 3 changed two settings. If your installation is older, do this once:
+
+   - Add this line to `.env`:
+
+     ```dotenv
+     SESSION_COOKIE_SECURE=false
+     ```
+
+   - Change the address in `frontend/.env` to:
+
+     ```dotenv
+     VITE_API_URL=/api
+     ```
+
+4. Update the backend packages:
 
    ```powershell
    cd backend
@@ -270,7 +307,7 @@ Do not copy the settings files again, because this would overwrite your settings
    cd ..
    ```
 
-4. Update the frontend packages:
+5. Update the frontend packages:
 
    ```powershell
    cd frontend
@@ -278,15 +315,15 @@ Do not copy the settings files again, because this would overwrite your settings
    cd ..
    ```
 
-5. Start Docker Desktop, then start the database:
+6. Start Docker Desktop, then start the database:
 
    ```powershell
    docker compose up -d --wait
    ```
 
-6. Check with `alembic current` whether a migration is missing, as described in [Create or update the tables](#create-or-update-the-tables). Run the migration command only if one is missing.
+7. Check with `alembic current` whether a migration is missing, as described in [Create or update the tables](#create-or-update-the-tables). If one is missing, apply it with `python -m app.migrate_development`, as shown there. Never use `alembic upgrade` for this. Phase 3 added migration `0002`.
 
-7. Start the backend and the frontend again, as described in [Run SubTrack](#run-subtrack).
+8. Start the backend and the frontend again, as described in [Run SubTrack](#run-subtrack).
 
 ## Database commands
 
@@ -314,13 +351,13 @@ Lines that start with `INFO` are normal.
 
 | Result | Meaning |
 |---|---|
-| A revision with `(head)`, such as `0001 (head)` | The database is up to date. You do not need the migration command. |
+| A revision with `(head)`, such as `0002 (head)` | The database is up to date. You do not need the migration command. |
 | No error, and no revision or one without `(head)` | A migration is missing. Run the migration command. |
 | An error | This does not mean that a migration is missing. Fix the error first, then run the command again. |
 
 `alembic current` uses your settings without checking the target database. `(head)` therefore describes only the database to which the command actually connected.
 
-**Do not use `alembic upgrade` or `alembic downgrade` on the development database.** Neither checks which database it changes. A downgrade also deletes data: `alembic downgrade base` removes the six application tables and everything in them.
+**Do not use `alembic upgrade` or `alembic downgrade` on the development database.** Apply migrations only with `python -m app.migrate_development`, as shown above, because it checks its target first. The Alembic commands do not check which database it changes. A downgrade also deletes data: `alembic downgrade base` removes the seven application tables and everything in them.
 
 ### Add sample data
 
@@ -424,7 +461,7 @@ Check that `.env` exists in the `SubTrack` folder and contains every setting fro
 
 ### The backend stops with "Field required"
 
-The message names the missing setting. Add it to `.env`.
+The message names the missing setting in small letters, such as `session_cookie_secure`. Copy its line from `.env.example` to `.env` and adjust the value if necessary.
 
 ### A port is already in use
 
@@ -436,9 +473,23 @@ Close the other program that uses the port. SubTrack uses these ports:
 | 8000 | Backend |
 | 5173 | Frontend |
 
+### The browser cannot open `http://127.0.0.1:5173`
+
+Open <http://localhost:5173> instead.
+
 ### The page says that the backend cannot be reached, but the backend is running
 
-Open <http://localhost:5173>, not `http://127.0.0.1:5173`. The backend accepts browser requests only from the address in `CORS_ORIGINS`.
+Check that `frontend/.env` contains `VITE_API_URL=/api` and that the backend uses port 8000. After changing `frontend/.env`, restart the frontend.
+
+### Login or registration fails, although the backend and database are available
+
+The message in the form helps to find the cause:
+
+| Message | Solution |
+|---|---|
+| The backend cannot be reached. Try again later. | `frontend/.env` probably still contains the old address `http://127.0.0.1:8000`. Change the line to `VITE_API_URL=/api` and restart the frontend. |
+| The backend cannot be reached or is not working correctly. Try again later. | This message can have several causes. One possible cause is a missing migration. Check this as described in [Create or update the tables](#create-or-update-the-tables). If one is missing, apply it with `python -m app.migrate_development`. Otherwise, look for an error in the backend terminal. |
+| This website may not send this request. | `CORS_ORIGINS` in `.env` must contain `http://localhost:5173`, as in `.env.example`. Correct it and restart the backend. |
 
 ### A change in `frontend/.env` has no effect
 
@@ -448,7 +499,7 @@ Stop the frontend with `Ctrl+C` and start it again.
 
 The password in `.env` may differ from the one in PostgreSQL. Follow the steps below to set a new one.
 
-### `No module named alembic`
+### `No module named alembic` or `No module named 'argon2'`
 
 Install the backend packages again, as described in [Install the backend packages](#3-install-the-backend-packages).
 
@@ -526,6 +577,8 @@ PostgreSQL uses the password from `.env` only when the database is first created
 - Never commit `.env` or `frontend/.env`. Git ignores both files.
 - Use a strong, unique database password.
 - Keep only placeholder values in the `.env.example` files, because they are committed.
+- Use `SESSION_COOKIE_SECURE=false` only on your own computer, never for a published website.
+- Do not share the value of the cookie `subtrack_session`. Anyone who has it can use your account until you log out or the login expires.
 - Never put secrets in `frontend/.env`. Its values are visible in the browser.
 - Do not share the output of `docker compose config`, because it shows your database password.
 - Run `git status` before every commit and check the list of files.
