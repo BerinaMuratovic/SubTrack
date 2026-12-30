@@ -3,17 +3,18 @@
 from collections.abc import Iterator
 
 import pytest
-from sqlalchemy import Connection
+from sqlalchemy import Connection, Engine, text
 
 from app.config import Settings
 from tests.conftest import TEST_ENVIRONMENT
-from tests.database.helpers import check_tables_are_empty
+from tests.database.helpers import check_tables_are_empty, set_lock_timeout
 from tests.safe_test_database import (
     TEST_DATABASE,
     check_settings,
     create_test_database,
     load_settings,
     open_connection,
+    open_test_engine,
     rebuild_test_database,
 )
 
@@ -54,3 +55,18 @@ def connection(database_settings: Settings) -> Iterator[Connection]:
     with open_connection(database_settings, TEST_DATABASE) as connection:
         yield connection
         connection.rollback()
+
+
+@pytest.fixture
+def committing_engine(database_settings: Settings) -> Iterator[Engine]:
+    """Provide an engine for code that saves its own changes, then delete all rows."""
+    try:
+        with open_test_engine(database_settings) as engine:
+            yield engine
+    finally:
+        with open_connection(database_settings, TEST_DATABASE) as connection:
+            set_lock_timeout(connection)
+            # Deleting a user also deletes everything that belongs to them.
+            connection.execute(text("DELETE FROM users"))
+            check_tables_are_empty(connection)
+            connection.commit()

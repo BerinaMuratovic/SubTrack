@@ -37,3 +37,32 @@ h1 {
 .backend-unavailable {
   color: #991b1b;
 }
+
+label {
+  display: block;
+  margin-top: 1rem;
+}
+
+input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.5rem;
+  font: inherit;
+}
+
+button {
+  margin-top: 1rem;
+  padding: 0.5rem 1rem;
+  font: inherit;
+}
+
+.hint {
+  margin: 0.25rem 0 0;
+  color: #4b5563;
+}
+
+.error {
+  color: #991b1b;
+}

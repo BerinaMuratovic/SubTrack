@@ -19,6 +19,7 @@ TEST_ENVIRONMENT = {
     "POSTGRES_HOST": "127.0.0.1",
     "POSTGRES_PORT": "5432",
     "CORS_ORIGINS": '["http://localhost:5173"]',
+    "SESSION_COOKIE_SECURE": "false",
 }
 
 

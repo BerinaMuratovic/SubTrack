@@ -1,8 +1,9 @@
 """The schema that the approved requirements describe, written by hand.
 
 Sources: R1 to R21 and D19 in requirements.md, and the list of names in Group 3 of
-plan.md. Never generate or copy this file from the models, the migration or the
-database. Otherwise, the tests could not find a mistake in them.
+plan.md, both of Phase 2. The table sessions comes from R15 of Phase 3. Never
+generate or copy this file from the models, the migrations or the database.
+Otherwise, the tests could not find a mistake in them.
 
 Types, defaults and definitions use PostgreSQL's own notation:
 
@@ -220,5 +221,32 @@ EXPECTED_SCHEMA = {
             "ck_reminder_notifications_status_allowed",
             "ck_reminder_notifications_sent_at_matches_status",
         ),
+    ),
+    # R15 of Phase 3
+    "sessions": Table(
+        columns={
+            "id": Column("bigint", identity=True),
+            "user_id": Column("bigint"),
+            "token_hash": Column("character varying(64)"),
+            "created_at": Column("timestamp with time zone", default="now()"),
+            "expires_at": Column("timestamp with time zone"),
+        },
+        keys={
+            "pk_sessions": "PRIMARY KEY (id)",
+            "fk_sessions_user": (
+                "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+            ),
+            "uq_sessions_token_hash": "UNIQUE (token_hash)",
+        },
+        checks=(
+            "ck_sessions_token_hash_format",
+            "ck_sessions_expires_after_creation",
+        ),
+        indexes={
+            "ix_sessions_user_id": (
+                "CREATE INDEX ix_sessions_user_id ON public.sessions "
+                "USING btree (user_id)"
+            ),
+        },
     ),
 }

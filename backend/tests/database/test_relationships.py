@@ -20,9 +20,11 @@ from app.models import (
     Subscription,
     SubscriptionReminderRule,
     User,
+    UserSession,
 )
 from tests.database.helpers import (
     FOREIGN_KEY_VIOLATION,
+    FUTURE,
     PAST,
     RENEWAL_DATE,
     Row,
@@ -107,6 +109,13 @@ def test_a1_each_kind_of_row_can_be_saved_and_loaded(connection: Connection) -> 
             status="sent",
             sent_at=PAST,
             created_at=PAST,
+        )
+        save(
+            UserSession,
+            user_id=user_id,
+            token_hash="a" * 64,
+            created_at=PAST,
+            expires_at=FUTURE,
         )
         session.commit()
         # Forget all objects, so that they are really loaded from PostgreSQL.
@@ -361,7 +370,7 @@ def check_deletion(
     kept: Iterable[tuple[str, Row]],
     without_category: Iterable[Row] = (),
 ) -> None:
-    """Delete one row and compare all rows of all six tables before and after.
+    """Delete one row and compare all rows of all tables before and after.
 
     "removed" and "kept" together must list every row that the test created.
     """

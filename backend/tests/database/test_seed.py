@@ -44,6 +44,8 @@ SAMPLE_COUNTS = {
     "reminder_notifications": 4,
 }
 NOTHING_ADDED = dict.fromkeys(SAMPLE_COUNTS, 0)
+# The sample data contains no sessions, because sample users cannot log in.
+ROWS_AFTER_SEEDING = SAMPLE_COUNTS | {"sessions": 0}
 
 # At every moment, one of the last two has a different date than UTC. After each
 # zone, the second call uses the next one.
@@ -305,6 +307,7 @@ def expected_content(connection: Connection) -> Content:
             notification("ana-news", 1, in_days(-4), "failed"),
             notification("ben-video", 3, in_days(14), "pending"),
         ],
+        "sessions": [],
     }
     return {
         table: Counter(frozenset(row.items()) for row in table_rows)
@@ -335,7 +338,7 @@ def test_empty_tables_receive_exactly_the_sample_data(connection: Connection) ->
     added = seed(connection)
 
     assert added == SAMPLE_COUNTS
-    assert count_rows(connection) == SAMPLE_COUNTS
+    assert count_rows(connection) == ROWS_AFTER_SEEDING
     assert read_content(connection) == expected_content(connection)
 
 
@@ -779,7 +782,7 @@ def check_existing_subscription(
 
     set_time_zone(connection, "UTC")
     after_first_call = read_all_rows(connection)
-    assert count_rows(connection) == SAMPLE_COUNTS
+    assert count_rows(connection) == ROWS_AFTER_SEEDING
     assert {key: after_first_call[key] for key in existing} == existing
     [found] = find_rows(
         connection,

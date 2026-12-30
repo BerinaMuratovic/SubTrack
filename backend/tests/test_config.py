@@ -51,6 +51,24 @@ def test_invalid_port_is_rejected(port: str, monkeypatch: pytest.MonkeyPatch) ->
         Settings()
 
 
+@pytest.mark.parametrize(("value", "expected"), [("true", True), ("false", False)])
+def test_cookie_setting_is_read(
+    value: str, expected: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SESSION_COOKIE_SECURE", value)
+
+    assert Settings().session_cookie_secure is expected
+
+
+def test_invalid_cookie_setting_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SESSION_COOKIE_SECURE", "maybe")
+
+    with pytest.raises(ValidationError, match="session_cookie_secure") as error:
+        Settings()
+
+    assert "maybe" not in str(error.value)
+
+
 def test_password_is_hidden_when_settings_are_printed() -> None:
     assert "test-password" not in repr(Settings())
 

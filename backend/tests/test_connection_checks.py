@@ -45,6 +45,7 @@ from tests.safe_test_database import (
     create_test_database,
     load_settings,
     open_connection,
+    open_test_engine,
     rebuild,
     rebuild_test_database,
 )
@@ -560,6 +561,49 @@ def test_rebuild_refuses_a_connection_to_another_database(server: FakePostgres) 
             rebuild(connection)
 
     assert_nothing_was_changed(server)
+
+
+# ---------- Engine for code that saves its own changes ----------
+
+
+@hide_values
+def test_engine_checks_every_use_of_a_connection(server: FakePostgres) -> None:
+    server.database_name = TEST_DATABASE
+
+    with open_test_engine(Settings()) as engine:
+        for _ in range(2):
+            with engine.connect() as connection:
+                connection.execute(text("SELECT 2"))
+
+    expected = ["SELECT current_database()", "SELECT 2"]
+    queries = [query for query, _ in server.commands if query in expected]
+    assert queries == expected * 2
+    # The second use got the same connection from the pool.
+    assert server.connection_count == 1
+
+
+@hide_values
+def test_engine_refuses_another_database(server: FakePostgres) -> None:
+    server.database_name = "subtrack"
+
+    with open_test_engine(Settings()) as engine:
+        with pytest.raises(pytest.fail.Exception, match=NAME_MESSAGE):
+            engine.connect()
+
+    assert_nothing_was_changed(server)
+
+
+@hide_values
+def test_engine_refuses_another_host_before_connecting(
+    server: FakePostgres, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("POSTGRES_HOST", "db.example.com")
+
+    with pytest.raises(pytest.fail.Exception, match="not an approved local host"):
+        with open_test_engine(Settings()):
+            pass
+
+    assert server.connection_count == 0
 
 
 # ---------- Creating the test database ----------

@@ -1,30 +1,26 @@
-import { useEffect, useState } from 'react'
-import { fetchHealth, type HealthStatus } from './api/health.ts'
-
-type PageStatus = 'checking' | HealthStatus
-
-const MESSAGES: Record<PageStatus, string> = {
-  checking: 'Checking the connection…',
-  available: 'The backend and database are available.',
-  'database-unavailable': 'The backend is available, but the database is unavailable.',
-  'backend-unavailable': 'The backend cannot be reached or is not working correctly.',
-}
+import { Navigate, Route, Routes } from 'react-router'
+import HealthMessage from './components/HealthMessage.tsx'
+import LoginGuard from './components/LoginGuard.tsx'
+import LoginPage from './pages/LoginPage.tsx'
+import RegisterPage from './pages/RegisterPage.tsx'
+import StartPage from './pages/StartPage.tsx'
 
 function App() {
-  const [status, setStatus] = useState<PageStatus>('checking')
-
-  // Check once, when the page loads.
-  useEffect(() => {
-    void fetchHealth().then(setStatus)
-  }, [])
-
   return (
     <main>
       <h1>SubTrack</h1>
       <p>Manage your recurring subscriptions in one place.</p>
-      <p className={`status ${status}`} role="status">
-        {MESSAGES[status]}
-      </p>
+      <HealthMessage />
+      <Routes>
+        <Route element={<LoginGuard loggedIn={true} />}>
+          <Route path="/" element={<StartPage />} />
+        </Route>
+        <Route element={<LoginGuard loggedIn={false} />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </main>
   )
 }
