@@ -116,7 +116,7 @@ If any step fails, the transaction is undone, and the old session stays valid (R
 
 **Checks:** V4 to V7
 
-## Group 6 – Apply `0002` to `subtrack`
+## Group 6 – Apply `0002` to `subtrack` ✅
 
 1. All backend tests have passed, and the files are committed.
 2. ⏸ The human developer separately approves applying the migration.
