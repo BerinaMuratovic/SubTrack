@@ -27,6 +27,7 @@ function Layout() {
               Dashboard
             </NavLink>
             <NavLink to="/subscriptions">Subscriptions</NavLink>
+            <NavLink to="/renewals">Renewals</NavLink>
             <NavLink to="/categories">Categories</NavLink>
           </nav>
           <div className="account">
