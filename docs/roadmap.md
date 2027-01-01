@@ -110,7 +110,7 @@ Planned work:
 - Input validation and authorization are enforced.
 - Backend tests pass.
 
-Status: Not started
+Status: In progress
 
 ---
 
@@ -144,6 +144,7 @@ Status: Not started
 **Goal:** Implement an automated workflow connected to SubTrack.
 
 Planned work:
+- Add endpoints and a page for reminder preferences.
 - Configure n8n.
 - Design a subscription reminder workflow.
 - Identify upcoming renewals.
@@ -281,7 +282,7 @@ Status: Not started
 | 1. Project Foundation | ✅ Complete |
 | 2. Database | ✅ Complete |
 | 3. Authentication | ✅ Complete |
-| 4. Core Backend | Not started |
+| 4. Core Backend | In progress |
 | 5. Core Frontend | Not started |
 | 6. n8n Automation | Not started |
 | 7. MCP | Not started |
