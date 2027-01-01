@@ -89,7 +89,7 @@ No group adds a package or a migration.
 
 **Checks:** V4, V5
 
-## Group 4 – Categories
+## Group 4 – Categories ✅
 
 1. Add `api/categories.ts` and the page for creating, renaming and deleting.
 2. Add the link to the navigation.
