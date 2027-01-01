@@ -53,7 +53,7 @@ No group adds a package or a migration.
 
 `StartPage.tsx` is replaced by the dashboard.
 
-## Group 1 – Specification and roadmap
+## Group 1 – Specification and roadmap ✅
 
 1. ⏸ The human developer creates the branch `feature/phase-5-core-frontend` from the current `main`.
 2. Create `requirements.md`, `plan.md` and `validation.md` in `docs/specs/phase-05-core-frontend/`. ⏸ The human developer reviews and commits them.
@@ -61,7 +61,7 @@ No group adds a package or a migration.
 
 **Checks:** V1
 
-## Group 2 – Cost of a subscription in the backend
+## Group 2 – Cost of a subscription in the backend ✅
 
 1. Add a function to `services/spending.py` that calculates the exact yearly cost of one price, and use it in the existing calculation of the totals as well.
 2. Add `monthly_cost` and `yearly_cost` to the data of a subscription and to the answer.
