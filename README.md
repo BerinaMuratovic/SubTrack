@@ -4,17 +4,16 @@ SubTrack is a web application for managing recurring subscriptions in one place.
 
 ## Current status
 
-The project contains the foundation from Phase 1, the database from Phase 2, the user accounts from Phase 3 and the subscription management in the backend from Phase 4:
+Phases 1 to 5 are implemented. After logging in, you can manage your subscriptions in the browser:
 
-- Pages for registration and login, and a start page that only logged-in users can open.
-- A message on every page that shows whether the backend and database are available.
+- Pages for registration and login, a dashboard, and pages for subscriptions, renewals and categories.
+- Calculated renewal dates, and costs per month and per year for each subscription, category and currency.
 - A backend with endpoints for accounts, categories, subscriptions and spending, and a `/health` endpoint.
-- Calculated renewal dates, and spending per month and per year for each currency and category.
 - A local PostgreSQL database with seven tables: users, sessions, categories, subscriptions, reminder rules, the connections between subscriptions and reminder rules, and reminder notifications.
 - A command that creates and updates the tables, and an optional command that adds sample data.
 - Automated backend and database tests.
 
-**The web pages do not show subscriptions yet.** They are planned for Phase 5. Until then, you can [try the API](#try-the-api) on its documentation page. The planned phases are described in the [roadmap](docs/roadmap.md).
+**SubTrack does not send reminders yet.** They are planned for Phase 6. All phases are described in the [roadmap](docs/roadmap.md).
 
 ## Technology stack
 
@@ -90,10 +89,14 @@ SubTrack/
 │       ├── main.tsx          starts React
 │       ├── App.tsx           decides which address shows which page
 │       ├── auth.tsx          knows whether the user is logged in
-│       ├── index.css         styling
+│       ├── useData.ts        loads the data of a page
+│       ├── useAction.ts      runs an action, such as saving, and keeps its error
+│       ├── money.ts          shows, sorts and compares amounts without rounding them
+│       ├── dates.ts          shows dates, such as 31 Jan 2027
+│       ├── index.css         the design of all pages
 │       ├── api/              sends requests to the backend
-│       ├── components/       parts that several pages use
-│       └── pages/            the registration, login and start pages
+│       ├── components/       parts of the pages, such as forms, lists and confirmations
+│       └── pages/            one file for each page, such as the dashboard
 └── docs/                     project description, roadmap and specifications
 ```
 
@@ -232,16 +235,16 @@ Your data is kept. Do not use `docker compose down -v`, because it permanently d
 
 ## Check that it works
 
-Every page at <http://localhost:5173> shows one of these messages:
+Open <http://localhost:5173>. If everything works, you see the login page or your dashboard, without a message at the top.
 
-| Message | Meaning |
+A message at the top appears only if something is wrong:
+
+| Message | Solution |
 |---|---|
-| Checking the connection… | The check is still running. |
-| The backend and database are available. | Everything works. |
-| The backend is available, but the database is unavailable. | Start the database, then reload the page. |
-| The backend cannot be reached or is not working correctly. | Check the backend terminal, then reload the page. |
+| The backend is available, but the database is unavailable. | Start the database. |
+| The backend cannot be reached or is not working correctly. | Check the backend terminal. |
 
-The page checks once when it loads, so reload it after every change.
+SubTrack checks the connection whenever a page opens. During a problem, it checks again every few seconds, so the message disappears by itself. If a page could not load its data, select **Try again**.
 
 You can also check the backend directly:
 
@@ -261,17 +264,37 @@ The API documentation is at <http://127.0.0.1:8000/docs> while the backend is ru
 1. Open <http://localhost:5173>. Without a login, you are sent to the login page.
 2. Select **Register**.
 3. Enter an email address and a password with 15 to 128 characters. Spaces are allowed, so a sentence works well. Do not use a password from another website.
-4. Select **Create account**. You are now logged in, and the start page shows your email.
+4. Select **Create account**. You are now logged in, and the dashboard opens. Your email is at the top of every page.
 
 - The account exists only in your local database. SubTrack does not send a confirmation email.
 - Each email can have only one account. Capital and small letters make no difference.
-- A login lasts 7 days, even if you restart SubTrack. After that, log in again.
+- A login lasts 7 days, even if you restart SubTrack. After that, a message asks you to log in again. Entries that were not saved are then lost.
 - **Log out** ends the login only in the browser you are using.
 - A forgotten password cannot be reset yet.
 
+## Use SubTrack
+
+The links at the top lead to four pages:
+
+| Page | What you can do |
+|---|---|
+| **Dashboard** | See your total costs, the renewals of the next 30 days, the spending by category and your largest expenses. Only active subscriptions count. |
+| **Subscriptions** | See all subscriptions, and create new ones. Select a name to see its details, edit it, change its status or delete it. |
+| **Renewals** | See the next renewal of every active subscription, grouped by month. |
+| **Categories** | Create, rename and delete categories. The subscriptions of a deleted category are kept without a category. |
+
+- **Prices** can have a comma or a point, such as `12,99` or `12.99`. Do not use separators for thousands.
+- **Currencies** are never mixed or converted. Each one has its own totals.
+- **The renewal date** is any date on which the subscription renews. SubTrack calculates the later renewals from it.
+- **Pause** stops a subscription from counting as spending. You can activate it again at any time.
+- **Cancel subscription** keeps the record with the status `cancelled`. It does not cancel your contract with the provider.
+- **Delete** removes a subscription permanently, including its notes.
+- "Today" is the current date in UTC, so shortly after midnight it can still be the previous day.
+- A change made in another browser tab appears only after you reload the page.
+
 ## Try the API
 
-The documentation page at <http://127.0.0.1:8000/docs> can send requests to the backend. Everything you create there is saved in your local database.
+You do not need the API to use SubTrack, but it helps to understand and test the backend. The documentation page at <http://127.0.0.1:8000/docs> can send requests to the backend. Everything you create there is saved in your local database.
 
 ### Allow the documentation page (optional)
 
@@ -330,6 +353,7 @@ All of these need a login. You can use only your own data. Another user's record
 - **Currencies:** EUR, USD, GBP, CHF, BAM, RSD, SEK, NOK, DKK, PLN, CZK, HUF, CAD and AUD. Amounts in different currencies are never added together.
 - **Billing cycles:** `weekly`, `monthly`, `quarterly` and `yearly`.
 - **Status:** `active`, `paused` or `cancelled`. Only active subscriptions count as spending, and each needs a renewal date.
+- **`monthly_cost`** and **`yearly_cost`** are calculated from the price, also for paused and cancelled subscriptions. A year has 52 weeks, 12 months or 4 quarters. The monthly cost is the yearly cost divided by 12. Both are rounded to two decimals, and you cannot send them.
 - **`renewal_date`** is the original date that you enter. You can change it when creating or updating your subscription.
 - **`next_renewal_date`** is calculated from it: the first renewal that is today or later. If a month is too short, its last day is used. For example, January 31 is followed by February 28 and then March 31. In a leap year, it is February 29. The field is `null` for paused and cancelled subscriptions, and you cannot send it.
 
@@ -364,7 +388,7 @@ Do not copy the settings files again, because this would overwrite your settings
      VITE_API_URL=/api
      ```
 
-   Phase 4 added no required setting.
+   Phases 4 and 5 added no required setting.
 
 4. Update the backend packages:
 
@@ -388,7 +412,7 @@ Do not copy the settings files again, because this would overwrite your settings
    docker compose up -d --wait
    ```
 
-7. Check with `alembic current` whether a migration is missing, as described in [Create or update the tables](#create-or-update-the-tables). If one is missing, apply it with `python -m app.migrate_development`, as shown there. Never use `alembic upgrade` for this. Phase 3 added migration `0002`. Phase 4 added none.
+7. Check with `alembic current` whether a migration is missing, as described in [Create or update the tables](#create-or-update-the-tables). If one is missing, apply it with `python -m app.migrate_development`, as shown there. Never use `alembic upgrade` for this. Phase 3 added migration `0002`. Phases 4 and 5 added none.
 
 8. Start the backend and the frontend again, as described in [Run SubTrack](#run-subtrack).
 
@@ -436,11 +460,11 @@ cd backend
 cd ..
 ```
 
-- It adds invented data for two sample users and prints how many rows it added to each table. The web page does not show this data yet.
+- It adds invented data for two sample users and prints how many rows it added to each table.
 - Running it again adds only missing sample rows, including deleted ones. It never changes or deletes existing rows.
 - Each sample subscription has a marker in its notes, such as `[seed:ana-video]`. Keep it there. Without it, the command adds the subscription again. If you copy it to another subscription of the same user, the command stops.
 - The command also stops if the email of a sample user belongs to an account that it does not recognize as a sample user.
-- Nobody can log in as a sample user, because these accounts have no valid password.
+- Nobody can log in as a sample user, because these accounts have no valid password. The pages therefore never show this data.
 - The dates are calculated when a row is added. They become outdated, and running the command again does not renew them.
 
 ### Safety checks of both commands

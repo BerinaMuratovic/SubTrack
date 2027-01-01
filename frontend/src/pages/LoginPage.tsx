@@ -5,7 +5,7 @@ import AccountForm from '../components/AccountForm.tsx'
 function LoginPage() {
   return (
     <>
-      <h2>Log in</h2>
+      <h1>Log in</h1>
       <AccountForm buttonText="Log in" passwordType="current-password" send={logIn} />
       <p>
         No account yet? <Link to="/register">Register</Link>

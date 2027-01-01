@@ -54,6 +54,8 @@ VALUES = {
 SAVED_AT = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
 NETFLIX = SubscriptionData(
     id=3,
+    monthly_cost=Decimal("12.50"),
+    yearly_cost=Decimal("150.00"),
     next_renewal_date=date(2027, 3, 31),
     created_at=SAVED_AT,
     updated_at=SAVED_AT,
@@ -64,6 +66,8 @@ ANSWER = {
     "service_name": "Netflix",
     "category_id": None,
     "price": "12.50",
+    "monthly_cost": "12.50",
+    "yearly_cost": "150.00",
     "currency": "EUR",
     "billing_cycle": "monthly",
     "renewal_date": "2027-01-31",
@@ -236,8 +240,10 @@ def test_valid_value(
                 *("billing_cycle", "status"),
             )
         ],
-        # Unknown fields, including the calculated date.
+        # Unknown fields, including the calculated values.
         ("next_renewal_date", "2027-03-31"),
+        ("monthly_cost", "12.50"),
+        ("yearly_cost", "150.00"),
         ("user_id", 8),
         ("id", 8),
     ],
