@@ -4,16 +4,17 @@ SubTrack is a web application for managing recurring subscriptions in one place.
 
 ## Current status
 
-The project contains the foundation from Phase 1, the database from Phase 2 and the user accounts from Phase 3:
+The project contains the foundation from Phase 1, the database from Phase 2, the user accounts from Phase 3 and the subscription management in the backend from Phase 4:
 
 - Pages for registration and login, and a start page that only logged-in users can open.
 - A message on every page that shows whether the backend and database are available.
-- A backend with endpoints for accounts and a `/health` endpoint.
+- A backend with endpoints for accounts, categories, subscriptions and spending, and a `/health` endpoint.
+- Calculated renewal dates, and spending per month and per year for each currency and category.
 - A local PostgreSQL database with seven tables: users, sessions, categories, subscriptions, reminder rules, the connections between subscriptions and reminder rules, and reminder notifications.
 - A command that creates and updates the tables, and an optional command that adds sample data.
 - Automated backend and database tests.
 
-**Subscription management is not implemented yet.** The planned phases are described in the [roadmap](docs/roadmap.md).
+**The web pages do not show subscriptions yet.** They are planned for Phase 5. Until then, you can [try the API](#try-the-api) on its documentation page. The planned phases are described in the [roadmap](docs/roadmap.md).
 
 ## Technology stack
 
@@ -72,7 +73,7 @@ SubTrack/
 │   │   ├── migrate_development.py  creates or updates the tables
 │   │   ├── seed.py           adds the sample data
 │   │   ├── routes/           handles requests, such as POST /auth/login
-│   │   └── services/         contains the logic, such as password hashing
+│   │   └── services/         contains the logic, such as renewal dates and spending
 │   └── tests/                automated backend tests
 │       └── database/         tests that need PostgreSQL
 ├── frontend/
@@ -253,7 +254,7 @@ curl.exe -i http://127.0.0.1:8000/health
 | Database available | `200` | `{"status":"ok","database":"ok"}` |
 | Database unavailable | `503` | `{"status":"error","database":"unavailable"}` |
 
-The API documentation is at <http://127.0.0.1:8000/docs> while the backend is running. The backend rejects browser requests that can change data with `403` if their origin is not in `CORS_ORIGINS`. The origin is the address of the website that sends the request. With the example settings, this also affects **Try it out** on the documentation page, for example for `POST /auth/login`.
+The API documentation is at <http://127.0.0.1:8000/docs> while the backend is running. [Try the API](#try-the-api) explains how to use it.
 
 ## Create an account
 
@@ -267,6 +268,70 @@ The API documentation is at <http://127.0.0.1:8000/docs> while the backend is ru
 - A login lasts 7 days, even if you restart SubTrack. After that, log in again.
 - **Log out** ends the login only in the browser you are using.
 - A forgotten password cannot be reset yet.
+
+## Try the API
+
+The documentation page at <http://127.0.0.1:8000/docs> can send requests to the backend. Everything you create there is saved in your local database.
+
+### Allow the documentation page (optional)
+
+The backend refuses browser requests that can change data with `403` if their origin is not in `CORS_ORIGINS`. The origin is the address of the website that sends the request. With the example settings, you therefore cannot log in, or create, change or delete anything on the documentation page.
+
+To allow them on your computer:
+
+1. Change this line in `.env`, not in `.env.example`:
+
+   ```dotenv
+   CORS_ORIGINS=["http://localhost:5173","http://127.0.0.1:8000"]
+   ```
+
+2. Stop the backend with `Ctrl+C` and start it again. It reads `.env` only when it starts, and `--reload` does not notice changes in this file.
+
+Use this additional address only on your own computer, never for a published website.
+
+### Send a request
+
+1. Open exactly <http://127.0.0.1:8000/docs>. With `localhost`, the origin is different, and changes are refused.
+2. Open `POST /auth/login`, select **Try it out**, enter your email and password, and select **Execute**. To create a new account, use `POST /auth/register` instead. The browser then sends the login cookie with every request.
+3. Open another endpoint and do the same. The result is under **Server response**.
+
+After a login or registration, the page shows your password in the **Curl** box. Do not share screenshots of it.
+
+This is an example for `POST /subscriptions`:
+
+```json
+{
+  "service_name": "Netflix",
+  "price": "12.99",
+  "currency": "EUR",
+  "billing_cycle": "monthly",
+  "renewal_date": "2027-01-31"
+}
+```
+
+### Endpoints
+
+All of these need a login. You can use only your own data. Another user's record gives the same `404` as one that does not exist.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /categories` | List your categories |
+| `POST /categories` | Create a category |
+| `PATCH /categories/{category_id}` | Rename a category |
+| `DELETE /categories/{category_id}` | Delete a category. Its subscriptions are kept without a category. |
+| `GET /subscriptions` | List your subscriptions, starting with the next renewal |
+| `POST /subscriptions` | Create a subscription |
+| `GET /subscriptions/{subscription_id}` | Read one subscription |
+| `PATCH /subscriptions/{subscription_id}` | Change only the fields that you send |
+| `DELETE /subscriptions/{subscription_id}` | Delete a subscription permanently |
+| `GET /spending` | Show what your active subscriptions cost |
+
+- **Prices** are text with at most two decimals, such as `"12.99"`.
+- **Currencies:** EUR, USD, GBP, CHF, BAM, RSD, SEK, NOK, DKK, PLN, CZK, HUF, CAD and AUD. Amounts in different currencies are never added together.
+- **Billing cycles:** `weekly`, `monthly`, `quarterly` and `yearly`.
+- **Status:** `active`, `paused` or `cancelled`. Only active subscriptions count as spending, and each needs a renewal date.
+- **`renewal_date`** is the original date that you enter. You can change it when creating or updating your subscription.
+- **`next_renewal_date`** is calculated from it: the first renewal that is today or later. If a month is too short, its last day is used. For example, January 31 is followed by February 28 and then March 31. In a leap year, it is February 29. The field is `null` for paused and cancelled subscriptions, and you cannot send it.
 
 ## Update an existing installation
 
@@ -299,6 +364,8 @@ Do not copy the settings files again, because this would overwrite your settings
      VITE_API_URL=/api
      ```
 
+   Phase 4 added no required setting.
+
 4. Update the backend packages:
 
    ```powershell
@@ -321,7 +388,7 @@ Do not copy the settings files again, because this would overwrite your settings
    docker compose up -d --wait
    ```
 
-7. Check with `alembic current` whether a migration is missing, as described in [Create or update the tables](#create-or-update-the-tables). If one is missing, apply it with `python -m app.migrate_development`, as shown there. Never use `alembic upgrade` for this. Phase 3 added migration `0002`.
+7. Check with `alembic current` whether a migration is missing, as described in [Create or update the tables](#create-or-update-the-tables). If one is missing, apply it with `python -m app.migrate_development`, as shown there. Never use `alembic upgrade` for this. Phase 3 added migration `0002`. Phase 4 added none.
 
 8. Start the backend and the frontend again, as described in [Run SubTrack](#run-subtrack).
 
@@ -489,7 +556,7 @@ The message in the form helps to find the cause:
 |---|---|
 | The backend cannot be reached. Try again later. | `frontend/.env` probably still contains the old address `http://127.0.0.1:8000`. Change the line to `VITE_API_URL=/api` and restart the frontend. |
 | The backend cannot be reached or is not working correctly. Try again later. | This message can have several causes. One possible cause is a missing migration. Check this as described in [Create or update the tables](#create-or-update-the-tables). If one is missing, apply it with `python -m app.migrate_development`. Otherwise, look for an error in the backend terminal. |
-| This website may not send this request. | `CORS_ORIGINS` in `.env` must contain `http://localhost:5173`, as in `.env.example`. Correct it and restart the backend. |
+| This website may not send this request. | `CORS_ORIGINS` in `.env` must contain `http://localhost:5173`, as in `.env.example`. Correct it and restart the backend. For the API documentation page, see [Allow the documentation page](#allow-the-documentation-page-optional). |
 
 ### A change in `frontend/.env` has no effect
 
@@ -578,6 +645,7 @@ PostgreSQL uses the password from `.env` only when the database is first created
 - Use a strong, unique database password.
 - Keep only placeholder values in the `.env.example` files, because they are committed.
 - Use `SESSION_COOKIE_SECURE=false` only on your own computer, never for a published website.
+- Allow the address of the API documentation page in `CORS_ORIGINS` only on your own computer.
 - Do not share the value of the cookie `subtrack_session`. Anyone who has it can use your account until you log out or the login expires.
 - Never put secrets in `frontend/.env`. Its values are visible in the browser.
 - Do not share the output of `docker compose config`, because it shows your database password.
