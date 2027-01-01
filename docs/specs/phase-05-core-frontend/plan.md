@@ -116,7 +116,7 @@ This page comes first because it is small and already uses everything from Group
 
 **Checks:** V4, V5
 
-## Group 7 – Manual tests
+## Group 7 – Manual tests ✅
 
 1. Claude prepares exact instructions for the tests in V6, including the data to enter and the expected amounts.
 2. ⏸ After approving the instructions, the human developer does the tests.
