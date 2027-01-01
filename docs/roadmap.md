@@ -135,7 +135,7 @@ Planned work:
 - Protected pages work correctly.
 - Main application workflows have been manually tested.
 
-Status: Not started
+Status: In progress
 
 ---
 
@@ -283,7 +283,7 @@ Status: Not started
 | 2. Database | ✅ Complete |
 | 3. Authentication | ✅ Complete |
 | 4. Core Backend | ✅ Complete |
-| 5. Core Frontend | Not started |
+| 5. Core Frontend | In progress |
 | 6. n8n Automation | Not started |
 | 7. MCP | Not started |
 | 8. RAG | Not started |
