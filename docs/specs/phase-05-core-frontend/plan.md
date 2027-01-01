@@ -126,7 +126,7 @@ The tests create the account `phase5.test@example.com`, which stays in `subtrack
 
 **Checks:** V6
 
-## Group 8 – README
+## Group 8 – README ✅
 
 Update the current status, the project structure, the description of the connection messages and the section "Try the API". Describe the new pages.
 
