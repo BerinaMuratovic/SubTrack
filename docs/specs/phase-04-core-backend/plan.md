@@ -124,7 +124,7 @@ Update the current status, the project structure and the section about the API d
 
 **Checks:** V9, the part for the README
 
-## Group 8 – Final validation and handover
+## Group 8 – Final validation and handover ✅
 
 1. Run all checks in `validation.md`. The manual tests are not repeated.
 2. Record the results after the human developer's approval.
