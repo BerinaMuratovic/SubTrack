@@ -2,8 +2,9 @@
 
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Path, Request, Response, status
 
+from app.schemas import MAX_ID
 from app.services.auth import Account, find_account
 
 SESSION_COOKIE = "subtrack_session"
@@ -45,3 +46,11 @@ def get_current_user(request: Request, token: SessionToken) -> Account:
 
 
 CurrentUser = Annotated[Account, Depends(get_current_user)]
+
+# The ID of a record in the address of a request.
+RecordId = Annotated[int, Path(ge=1, le=MAX_ID)]
+
+
+def forbid_storing(response: Response) -> None:
+    """Tell the browser not to keep a copy of the user's data."""
+    response.headers["Cache-Control"] = "no-store"

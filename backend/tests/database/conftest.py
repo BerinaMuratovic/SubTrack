@@ -3,8 +3,10 @@
 from collections.abc import Iterator
 
 import pytest
+from fastapi import FastAPI
 from sqlalchemy import Connection, Engine, text
 
+from app import main
 from app.config import Settings
 from tests.conftest import TEST_ENVIRONMENT
 from tests.database.helpers import check_tables_are_empty, set_lock_timeout
@@ -70,3 +72,12 @@ def committing_engine(database_settings: Settings) -> Iterator[Engine]:
             connection.execute(text("DELETE FROM users"))
             check_tables_are_empty(connection)
             connection.commit()
+
+
+@pytest.fixture
+def app(committing_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> FastAPI:
+    """Create the real application with the checked engine for subtrack_test."""
+    monkeypatch.setattr(
+        main, "create_database_engine", lambda settings: committing_engine
+    )
+    return main.create_app()
