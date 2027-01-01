@@ -206,11 +206,18 @@ class SubscriptionChanges(StrictInput):
     notes: Notes | None = None
 
 
+# An amount is text in the answer, like a price.
+Amount = Annotated[Decimal, WithJsonSchema({"type": "string"})]
+
+
 class SubscriptionResponse(BaseModel):
     id: int
     service_name: str
     category_id: int | None
     price: Annotated[Decimal, WithJsonSchema({"type": "string"})]
+    # Calculated from the price, also for paused and cancelled subscriptions.
+    monthly_cost: Amount
+    yearly_cost: Amount
     currency: str
     billing_cycle: str
     # The date that the user entered.
@@ -221,10 +228,6 @@ class SubscriptionResponse(BaseModel):
     notes: str | None
     created_at: datetime
     updated_at: datetime
-
-
-# An amount is text in the answer, like a price.
-Amount = Annotated[Decimal, WithJsonSchema({"type": "string"})]
 
 
 class TotalResponse(BaseModel):

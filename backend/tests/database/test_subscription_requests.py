@@ -76,6 +76,8 @@ def test_create_read_change_and_delete(ana: TestClient, connection: Connection) 
         "id": created["id"],
         "category_id": category_id,
         "price": "5.00",
+        "monthly_cost": "5.00",
+        "yearly_cost": "60.00",
         "next_renewal_date": "2027-03-31",
         "status": "active",
         "notes": "Family plan",
@@ -87,9 +89,14 @@ def test_create_read_change_and_delete(ana: TestClient, connection: Connection) 
 
     changed = change(ana, created, price="6.50").json()
 
-    # Only the price and the time of the change are different.
+    # Only the price, its costs and the time of the change are different.
     assert changed["updated_at"] > created["updated_at"]
-    assert changed == created | {"price": "6.50", "updated_at": changed["updated_at"]}
+    assert changed == created | {
+        "price": "6.50",
+        "monthly_cost": "6.50",
+        "yearly_cost": "78.00",
+        "updated_at": changed["updated_at"],
+    }
     assert ana.get(address).json() == changed
     assert ana.get("/subscriptions").json() == [changed]
     [row] = read_subscriptions(connection)
@@ -116,6 +123,8 @@ def test_every_field_can_be_changed(ana: TestClient) -> None:
     changed = change(ana, created, **new_values).json()
 
     assert changed == created | new_values | {
+        "monthly_cost": "6.67",
+        "yearly_cost": "80.00",
         "next_renewal_date": None,
         "updated_at": changed["updated_at"],
     }
@@ -161,6 +170,35 @@ def test_order_of_the_list(ana: TestClient) -> None:
         "b paused",
     ]
     assert listed[0]["id"] < listed[1]["id"]
+
+
+def test_costs_do_not_depend_on_the_status(app: FastAPI) -> None:
+    # Registering succeeds only for a new user, who cannot have subscriptions yet.
+    browser = open_browser(app, "costs@example.com")
+    costs = {"monthly_cost": "13.00", "yearly_cost": "156.00"}
+    created = [
+        create(browser, price="3", billing_cycle="weekly", status=status)
+        for status in ("active", "paused", "cancelled")
+    ]
+
+    listed = {item["id"]: item for item in browser.get("/subscriptions").json()}
+    for subscription in created:
+        answers = [
+            subscription,
+            listed[subscription["id"]],
+            browser.get(f"/subscriptions/{subscription['id']}").json(),
+            change(browser, subscription, notes="New").json(),
+        ]
+        for answer in answers:
+            assert answer["id"] == subscription["id"]
+            assert costs.items() <= answer.items()
+
+    # Only the active one of the three subscriptions counts as spending.
+    spending = browser.get("/spending").json()
+    assert spending["active_subscriptions"] == 1
+    assert spending["totals"] == [
+        {"currency": "EUR", "monthly": "13.00", "yearly": "156.00"}
+    ]
 
 
 # ---------- Anchor and status ----------

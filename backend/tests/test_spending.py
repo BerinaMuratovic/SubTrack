@@ -7,8 +7,10 @@ import pytest
 from app.services.spending import (
     ActiveSubscription,
     CategoryTotal,
+    Cost,
     Spending,
     Total,
+    calculate_cost,
     calculate_spending,
 )
 
@@ -66,6 +68,38 @@ def test_highest_and_lowest_price_stay_exact() -> None:
 
     assert calculate_total(*[highest] * 1000) == ("433333333290.00", "5199999999480.00")
     assert calculate_total(subscription("0")) == ("0.00", "0.00")
+
+
+@pytest.mark.parametrize(
+    ("price", "billing_cycle", "monthly", "yearly"),
+    [
+        ("10.00", "weekly", "43.33", "520.00"),
+        ("10.00", "monthly", "10.00", "120.00"),
+        ("10.00", "quarterly", "3.33", "40.00"),
+        ("10.00", "yearly", "0.83", "10.00"),
+        ("0.06", "yearly", "0.01", "0.06"),  # exactly 0.005 per month
+        ("0.05", "yearly", "0.00", "0.05"),  # 0.00416…
+        ("0.00", "weekly", "0.00", "0.00"),
+        ("99999999.99", "weekly", "433333333.29", "5199999999.48"),
+    ],
+)
+def test_cost_of_one_subscription(
+    price: str, billing_cycle: str, monthly: str, yearly: str
+) -> None:
+    cost = calculate_cost(Decimal(price), billing_cycle)
+
+    assert type(cost.monthly) is type(cost.yearly) is Decimal
+    assert (str(cost.monthly), str(cost.yearly)) == (monthly, yearly)
+
+
+def test_monthly_cost_does_not_use_the_rounded_yearly_cost() -> None:
+    """The backend refuses such a price, but only it shows the difference.
+
+    0.0596 / 12 is 0.00496…, but the rounded 0.06 / 12 would be exactly 0.005.
+    """
+    cost = calculate_cost(Decimal("0.0596"), "yearly")
+
+    assert cost == Cost(monthly=Decimal("0.00"), yearly=Decimal("0.06"))
 
 
 def test_example_from_the_requirements() -> None:

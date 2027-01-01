@@ -35,6 +35,14 @@ class ActiveSubscription:
 
 
 @dataclass(frozen=True)
+class Cost:
+    """What one subscription costs, whether it is active or not."""
+
+    monthly: Decimal
+    yearly: Decimal
+
+
+@dataclass(frozen=True)
 class Total:
     currency: str
     monthly: Decimal
@@ -75,6 +83,12 @@ def read_spending(engine: Engine, user_id: int) -> Spending:
         return calculate_spending(ActiveSubscription(*row) for row in rows)
 
 
+def calculate_cost(price: Decimal, billing_cycle: str) -> Cost:
+    """Calculate the cost of one subscription. Both values are rounded separately."""
+    exact_yearly = _exact_yearly(price, billing_cycle)
+    return Cost(_monthly(exact_yearly), _round(exact_yearly))
+
+
 def calculate_spending(subscriptions: Iterable[ActiveSubscription]) -> Spending:
     """Add the costs for each currency, and for each category and currency."""
     count = 0
@@ -83,7 +97,7 @@ def calculate_spending(subscriptions: Iterable[ActiveSubscription]) -> Spending:
     by_category: defaultdict[Group, Decimal] = defaultdict(Decimal)
     for item in subscriptions:
         count += 1
-        yearly = item.price * CYCLES_PER_YEAR[item.billing_cycle]
+        yearly = _exact_yearly(item.price, item.billing_cycle)
         by_currency[item.currency] += yearly
         by_category[item.category_id, item.category_name, item.currency] += yearly
 
@@ -104,6 +118,10 @@ def _category_order(item: tuple[Group, Decimal]) -> tuple[bool, str, str]:
     """Sort by name, ignoring capitals, then by currency. No category comes last."""
     (_, name, currency), _ = item
     return name is None, (name or "").lower(), currency
+
+
+def _exact_yearly(price: Decimal, billing_cycle: str) -> Decimal:
+    return price * CYCLES_PER_YEAR[billing_cycle]
 
 
 def _monthly(exact_yearly: Decimal) -> Decimal:

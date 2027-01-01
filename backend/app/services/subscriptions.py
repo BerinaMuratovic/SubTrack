@@ -16,6 +16,7 @@ from app.database import database_session
 from app.models import Category, Subscription
 from app.services.categories import CategoryNotFoundError
 from app.services.renewals import find_next_renewal
+from app.services.spending import calculate_cost
 
 
 class SubscriptionNotFoundError(Exception):
@@ -32,6 +33,9 @@ class SubscriptionData:
     service_name: str
     category_id: int | None
     price: Decimal
+    # Calculated from the price, also for paused and cancelled subscriptions.
+    monthly_cost: Decimal
+    yearly_cost: Decimal
     currency: str
     billing_cycle: str
     # The anchor that the user entered.
@@ -153,16 +157,19 @@ def _set_values(subscription: Subscription, values: dict[str, Any]) -> None:
 
 
 def _describe(subscription: Subscription, today: date) -> SubscriptionData:
-    """Copy the row and add the calculated date. The stored date is not changed."""
+    """Copy the row and add the calculated values. The stored row is not changed."""
     anchor = subscription.next_renewal_date
     next_renewal = None
     if subscription.status == "active" and anchor is not None:
         next_renewal = find_next_renewal(anchor, subscription.billing_cycle, today)
+    cost = calculate_cost(subscription.price, subscription.billing_cycle)
     return SubscriptionData(
         id=subscription.id,
         service_name=subscription.service_name,
         category_id=subscription.category_id,
         price=subscription.price,
+        monthly_cost=cost.monthly,
+        yearly_cost=cost.yearly,
         currency=subscription.currency,
         billing_cycle=subscription.billing_cycle,
         renewal_date=anchor,
