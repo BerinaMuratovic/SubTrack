@@ -109,12 +109,12 @@ The lock prevents two simultaneous requests from creating an invalid combination
 
 **Checks:** V6, V7
 
-## Group 6 – Manual tests
+## Group 6 – Manual tests ✅
 
 1. ⏸ The human developer changes `CORS_ORIGINS` in `.env` and restarts the backend, as described in R44.
 2. ⏸ After approving the exact instructions, the human developer does the tests in V8.
 
-The existing account `group7.test@example.com` is used. The tests also create a second account, `phase4.test@example.com`, which stays in `subtrack`. The instructions say which subscriptions and categories remain.
+The tests create two accounts, `phase4.first@example.com` and `phase4.test@example.com`, which stay in `subtrack`. The existing account `group7.test@example.com` is not used, because its password is no longer known. The subscriptions Netflix and Domain remain in the first account, and no category remains.
 
 **Checks:** V8
 
