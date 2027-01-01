@@ -145,7 +145,7 @@ Update the README with the new settings, the update steps, the seven tables, acc
 
 **Checks:** V10, the part for the README
 
-## Group 9 – Final validation and handover
+## Group 9 – Final validation and handover ✅
 
 1. Run all checks in `validation.md`. Applying the migration to `subtrack` is not repeated.
 2. Record the results after the human developer's approval.

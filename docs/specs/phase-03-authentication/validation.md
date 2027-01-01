@@ -117,14 +117,57 @@ Completed during Group 9 with the actual results.
 
 | Check | Result | Date | Notes |
 |---|---|---|---|
-| V1 | Not run | | |
-| V2 | Not run | | |
-| V3 | Not run | | |
-| V4 | Not run | | |
-| V5 | Not run | | |
-| V6 | Not run | | |
-| V7 | Not run | | |
-| V8 | Not run | | |
-| V9 | Not run | | |
-| V10 | Not run | | |
-| V11 | Not run | | |
+| V1 | Passed | 2026-12-30 | The order is specification, roadmap, first code. The roadmap contains exactly the changes from R42. |
+| V2 | Passed | 2026-12-30 | `argon2-cffi==25.1.0` and `react-router` `8.5.5` are the only new direct packages. `pip check` found no problems. The tests of the setting passed in the complete suite. |
+| V3 | Passed | 2026-12-30 | The human developer reviewed `0002` in Group 3, and it has not changed since. `0001` has no difference to `main`. The migration tests passed in the complete suite. No downgrade was run on `subtrack`. |
+| V4 | Passed | 2026-12-30 | Its tests passed in the complete suite. |
+| V5 | Passed | 2026-12-30 | Its tests passed in the complete suite. |
+| V6 | Passed | 2026-12-30 | Its tests passed in the complete suite. |
+| V7 | Passed | 2026-12-30 | The pool limit is `0.5`. The web application creates one engine, in `main.py`, and all endpoints use it. The other points passed in the complete suite. |
+| V8 | Passed | 2026-12-30 | The migration was applied once in Group 6, with exit code `0` and unchanged data. In Group 9, `alembic current` showed `0002 (head)`. |
+| V9 | Passed | 2026-12-30 | The build succeeded. The human developer ran the ten browser tests in Group 7, and all gave the expected result. |
+| V10 | Passed | 2026-12-30 | 667 passed, 0 failed, 0 skipped. Without PostgreSQL, 377 passed, and the 290 database tests failed with a clear message. `subtrack` stayed unchanged. The human developer could follow the README. |
+| V11 | Passed | 2026-12-30 | 52 changed files, all belonging to Phase 3. No secrets and no features from later phases found. The human developer confirmed the review. |
+
+### State of `subtrack` in Group 9
+
+| Table | Rows | Compared with Group 6 |
+|---|---|---|
+| `users` | 3 | The two sample users are unchanged. The browser tests added `group7.test@example.com`. |
+| `categories` | 4 | Unchanged |
+| `subscriptions` | 6 | Unchanged |
+| `reminder_rules` | 3 | Unchanged |
+| `subscription_reminder_rules` | 5 | Unchanged |
+| `reminder_notifications` | 4 | Unchanged |
+| `sessions` | 0 | Empty after the final logout |
+
+The rows, fingerprints and structure were identical before and after the test runs.
+
+### Approvals and confirmations in Group 9
+
+An approval only allowed a step to run. It does not say that the step passed.
+
+| Approved by the human developer on 2026-12-30 | Scope |
+|---|---|
+| Part A | Repository checks, read-only checks of `subtrack` and one build of the frontend |
+| Part B | Both test runs, including stopping and restarting the database and the rebuild of `subtrack_test` |
+| Part C | Recording these results and marking Group 9 in `plan.md` |
+
+These approvals do not include pushing the branch, creating or merging the pull request, or marking Phase 3 as complete in the roadmap.
+
+The human developer also confirmed that:
+
+- The PostgreSQL port was not forwarded to another server before Part B.
+- They reviewed the finished README and could follow the instructions.
+- They have reviewed the Phase 3 changes and understand the main architecture and functionality.
+- The password in the tests is invented, and they do not use it anywhere.
+
+### Notes and limitations
+
+- Part B was delayed because the backend and frontend were still running, and because an uncommitted `.vscode` folder appeared after a restart of the computer. No test had run before these points were resolved.
+- Both test runs used the additional option `-p no:cacheprovider`, so that pytest saves no cache files. It does not change which tests run.
+- Two older tests were renamed because there are now seven tables. No test was removed or weakened.
+- The seed command and Alembic create their own engines. They are separate commands and not part of the running web application.
+- The search for secrets found only invented test values and labels. Claude did not compare them with the real password, because it does not read `.env`.
+- The frontend has no automated tests in this phase (R40).
+- There is no limit on login attempts yet. It must be implemented and tested in Phase 9 before public deployment.
