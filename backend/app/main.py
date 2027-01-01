@@ -12,7 +12,7 @@ from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from app.config import Settings
 from app.database import create_database_engine
 from app.dependencies import check_origin
-from app.routes import auth, health
+from app.routes import auth, categories, health, spending, subscriptions
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +42,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(categories.router)
+    app.include_router(subscriptions.router)
+    app.include_router(spending.router)
 
     return app
 

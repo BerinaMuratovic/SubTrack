@@ -17,7 +17,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Connection, Engine, text
 
-from app import main
 from tests.database.helpers import PAST, Row, insert_row, read_all_rows
 
 ANA = "ana@example.com"
@@ -25,15 +24,6 @@ BEN = "ben@example.com"
 PASSWORD = "a long test phrase"
 COOKIE = "subtrack_session"
 SEVEN_DAYS = timedelta(days=7)
-
-
-@pytest.fixture
-def app(committing_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> FastAPI:
-    """Create the real application with the checked engine for subtrack_test."""
-    monkeypatch.setattr(
-        main, "create_database_engine", lambda settings: committing_engine
-    )
-    return main.create_app()
 
 
 def register(browser: TestClient, email: str = ANA) -> dict[str, Any]:

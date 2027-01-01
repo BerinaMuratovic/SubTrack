@@ -122,6 +122,8 @@ class Subscription(Base):
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     currency: Mapped[str] = mapped_column(String(3))
     billing_cycle: Mapped[str] = mapped_column(String(20))
+    # The anchor: the date that the user entered. The API calls it renewal_date. The
+    # actual next renewal is calculated from it and never stored.
     next_renewal_date: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(20), server_default="active")
     notes: Mapped[str | None] = mapped_column(Text)
