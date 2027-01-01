@@ -6,6 +6,7 @@ const UNAVAILABLE = 'The backend cannot be reached or is not working correctly. 
 const FIELD_MESSAGES: Record<string, string> = {
   email: 'Enter a valid email address.',
   password: 'The password must have 15 to 128 characters.',
+  name: 'Enter a name with 1 to 50 characters.',
 }
 
 /** An error whose message can be shown on the page. */

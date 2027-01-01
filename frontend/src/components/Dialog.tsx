@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 type Props = {
   title: string
@@ -18,7 +18,12 @@ function Dialog({ title, onEscape, children }: Props) {
     }
   }
 
-  useEffect(open, [])
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    open()
+    // Closing it before React removes it returns the focus to the button that opened it.
+    return () => dialog?.close()
+  }, [])
 
   return (
     <dialog

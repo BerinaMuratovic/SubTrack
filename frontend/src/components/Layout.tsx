@@ -25,6 +25,7 @@ function Layout() {
             <NavLink to="/" end>
               Dashboard
             </NavLink>
+            <NavLink to="/categories">Categories</NavLink>
           </nav>
           <div className="account">
             <span>{account.email}</span>

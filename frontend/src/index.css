@@ -157,6 +157,10 @@ label {
   font-weight: 600;
 }
 
+form > label:first-child {
+  margin-top: 0;
+}
+
 input {
   display: block;
   width: 100%;
@@ -216,9 +220,46 @@ form button {
   margin-top: 1.5rem;
 }
 
+/* A form on a page has its button on the left. Dialogs have them on the right. */
+.card > form > .buttons {
+  justify-content: flex-start;
+}
+
+.buttons button {
+  margin-top: 0;
+}
+
 .hint {
   margin: 0.25rem 0 0;
   color: var(--text-light);
+}
+
+/* Lists */
+.card + h2 {
+  margin-top: 2rem;
+}
+
+.list {
+  margin: 0;
+  padding-block: 0.5rem;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.75rem 0;
+}
+
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+
+/* The name takes the free space, so the buttons are on the right. */
+.list li > span {
+  flex: 1 1 10rem;
 }
 
 /* Messages */
