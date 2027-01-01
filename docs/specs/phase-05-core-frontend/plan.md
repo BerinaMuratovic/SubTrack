@@ -107,7 +107,7 @@ This page comes first because it is small and already uses everything from Group
 
 **Checks:** V4
 
-## Group 6 – Renewals and dashboard
+## Group 6 – Renewals and dashboard ✅
 
 1. Add the renewals page, grouped by the month of `next_renewal_date`.
 2. Add `api/spending.ts` and the dashboard with its four parts.
