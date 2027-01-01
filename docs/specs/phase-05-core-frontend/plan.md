@@ -132,7 +132,7 @@ Update the current status, the project structure, the description of the connect
 
 **Checks:** V7, the part for the README
 
-## Group 9 – Final validation and handover
+## Group 9 – Final validation and handover ✅
 
 1. Run all checks in `validation.md`. The manual tests are not repeated.
 2. Record the results after the human developer's approval. ⏸ The human developer commits them **before** pushing the branch.

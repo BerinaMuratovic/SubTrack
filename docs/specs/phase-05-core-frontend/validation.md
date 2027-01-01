@@ -102,11 +102,58 @@ Completed during Group 9 with the actual results.
 
 | Check | Result | Date | Notes |
 |---|---|---|---|
-| V1 | Not run | | |
-| V2 | Not run | | |
-| V3 | Not run | | |
-| V4 | Not run | | |
-| V5 | Not run | | |
-| V6 | Not run | | |
-| V7 | Not run | | |
-| V8 | Not run | | |
+| V1 | Passed | 2027-01-01 | The order is specification, roadmap, first code. Only the two status entries of Phase 5 changed in the roadmap. |
+| V2 | Passed | 2027-01-01 | Its tests passed in the complete suite. No floating-point numbers were found in the calculation code. |
+| V3 | Passed | 2027-01-01 | Its tests passed in the complete suite. |
+| V4 | Passed | 2027-01-01 | The build succeeded. `Number` is also used for parts of dates and for the ID of a category, but never for an amount. |
+| V5 | Passed | 2027-01-01 | Checked in four time zones, before and after UTC. |
+| V6 | Passed with deviations | 2027-01-01 | The human developer reported the expected result for all 22 tests. The second point, unchanged data of all earlier accounts, was **not met as written**. See "Deviations in the manual tests". |
+| V7 | Passed | 2027-01-01 | 1,040 passed, 0 failed, 0 skipped. Without PostgreSQL, 725 passed, and the 315 database tests stopped with a clear message. `subtrack` stayed unchanged. The human developer could follow the README. |
+| V8 | Passed | 2027-01-01 | 50 changed files, all belonging to Phase 5. No secrets, packages, migrations or features from later phases found. The human developer confirmed the review. |
+
+### Deviations in the manual tests
+
+- **Account:** most tests were done in `phase4.first@example.com` instead of the new account. The pages work the same way for every account.
+- **Address:** because of a typing error, the new account is `phase5.test@example.co` instead of `phase5.test@example.com`.
+- **Earlier accounts:** the data of `phase4.first@example.com` was therefore changed through the pages, already during the browser checks of Groups 5 and 6. Its subscriptions Netflix and Domain from Phase 4 were deleted. The sample data and all other earlier accounts are unchanged.
+- **Several runs:** after the first run, the database showed that some tests had not been done yet. They were done afterwards, tests 19 and 20 last.
+- **Evidence:** the database confirms only tests that change data. The start times confirm that the backend and the database were restarted for tests 19 and 20. Everything that was only visible on the screen relies on the report of the human developer.
+
+### State of `subtrack` in Group 9
+
+| Table | Rows | Compared with the state before Group 3 |
+|---|---|---|
+| `users` | 6 | The five earlier users are unchanged. The manual tests added `phase5.test@example.co`, which has no data. |
+| `categories` | 6 | The four sample categories are unchanged. `phase4.first@example.com` now has two. |
+| `subscriptions` | 13 | The six sample subscriptions are unchanged. `phase4.first@example.com` now has seven others instead of Netflix and Domain. |
+| `reminder_rules` | 3 | Unchanged |
+| `subscription_reminder_rules` | 5 | Unchanged |
+| `reminder_notifications` | 4 | Unchanged |
+| `sessions` | 1 | One open login of `phase4.first@example.com` |
+
+The rows, fingerprints and structure were identical before and after the test runs. The revision is `0002`.
+
+### Approvals and confirmations in Group 9
+
+An approval only allowed a step to run. It does not say that the step passed.
+
+| Approved by the human developer on 2027-01-01 | Scope |
+|---|---|
+| Final checks | Repository checks, read-only checks of `subtrack`, the frontend build, and both test runs, including emptying `subtrack_test` |
+| Results | Recording these results and marking Group 9 in `plan.md` |
+
+These approvals do not include pushing the branch, creating or merging the pull request, or marking Phase 5 as complete in the roadmap.
+
+The human developer also confirmed that:
+
+- They read the README and could follow it.
+- They have reviewed the Phase 5 changes and understand them.
+
+### Notes and limitations
+
+- The tests ran in parts: first the tests without a database in two parallel parts, then all database tests one after another. Together, the parts contain every test.
+- For the run without PostgreSQL, the tests were pointed to a closed port. The database itself kept running.
+- All runs used the additional option `-p no:cacheprovider`, so that pytest saves no cache files. It does not change which tests run.
+- No test was removed or weakened. Comparisons of complete subscription answers now also contain the two cost fields.
+- Before each of Groups 3 to 6 was implemented, Claude also tested its pages in a browser with a simulated backend. These temporary tests are not part of the project.
+- The search for secrets found only a message about the length of passwords. Claude did not compare the changes with the real password, because it does not read `.env`.
