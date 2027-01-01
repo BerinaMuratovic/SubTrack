@@ -100,7 +100,7 @@ The lock prevents two simultaneous requests from creating an invalid combination
 
 **Checks:** V3, V5, V7
 
-## Group 5 – Spending endpoint and access tests
+## Group 5 – Spending endpoint and access tests ✅
 
 1. Add the query to `services/spending.py`, and add `routes/spending.py`.
 2. Add a test that goes through all endpoints of the application. Every endpoint must give `401` without a login, except for a short fixed list of public ones. A later endpoint without protection makes this test fail.
