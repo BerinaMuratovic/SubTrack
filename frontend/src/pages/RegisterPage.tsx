@@ -5,7 +5,7 @@ import AccountForm from '../components/AccountForm.tsx'
 function RegisterPage() {
   return (
     <>
-      <h2>Register</h2>
+      <h1>Register</h1>
       <AccountForm
         buttonText="Create account"
         passwordType="new-password"

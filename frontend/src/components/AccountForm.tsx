@@ -1,6 +1,7 @@
-import { useState, type SubmitEvent } from 'react'
-import { RequestError, type Account } from '../api/auth.ts'
+import type { SubmitEvent } from 'react'
+import type { Account } from '../api/auth.ts'
 import { useAuth } from '../auth.tsx'
+import { useAction } from '../useAction.ts'
 
 type Props = {
   buttonText: string
@@ -13,22 +14,16 @@ type Props = {
 /** The form for registration and login. The backend alone checks the input. */
 function AccountForm({ buttonText, passwordType, passwordHint, send }: Props) {
   const { setStatus } = useAuth()
-  const [error, setError] = useState('')
-  const [isSending, setIsSending] = useState(false)
+  const { isRunning, error, run } = useAction()
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     // Without this, the browser would load a new page.
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    setError('')
-    setIsSending(true)
-    try {
-      // LoginGuard then opens the start page.
+    void run(async () => {
+      // LoginGuard then opens the dashboard.
       setStatus(await send(String(data.get('email')), String(data.get('password'))))
-    } catch (error) {
-      setError(error instanceof RequestError ? error.message : 'Something went wrong.')
-      setIsSending(false)
-    }
+    })
   }
 
   return (
@@ -47,7 +42,7 @@ function AccountForm({ buttonText, passwordType, passwordHint, send }: Props) {
           {error}
         </p>
       )}
-      <button disabled={isSending}>{buttonText}</button>
+      <button disabled={isRunning}>{buttonText}</button>
     </form>
   )
 }

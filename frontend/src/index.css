@@ -1,68 +1,248 @@
+/* Colours that are used in several places */
+:root {
+  --accent: #115e59;
+  --accent-dark: #0b4541;
+  --accent-light: #e3f1ef;
+  --text: #1f2937;
+  --text-light: #4b5563;
+  --danger: #991b1b;
+  --background: #f3f6f6;
+  --card: #ffffff;
+  --line: #d3dddc;
+  --field-line: #64748b;
+}
+
+/* Width and height include padding and lines. */
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
-  color: #1f2937;
-  background: #f9fafb;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--background);
+  /* Break long words, such as an email, instead of scrolling sideways. */
+  overflow-wrap: anywhere;
 }
 
-main {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 4rem 1.5rem;
+h1,
+h2 {
+  margin: 0 0 1rem;
+  line-height: 1.25;
 }
 
 h1 {
-  margin: 0 0 0.5rem;
+  font-size: 1.75rem;
 }
 
-.status {
-  margin-top: 2rem;
+h2 {
+  font-size: 1.25rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+/* Shows where the keyboard is. */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+main {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.card {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--card);
+}
+
+.card > :first-child,
+dialog > :first-child {
+  margin-top: 0;
+}
+
+.card > :last-child,
+dialog > :last-child {
+  margin-bottom: 0;
+}
+
+/* Navigation */
+header {
+  color: #ffffff;
+  background: var(--accent);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  max-width: 64rem;
+  margin: 0 auto;
   padding: 0.75rem 1rem;
-  border-left: 4px solid;
-  background: #ffffff;
 }
 
-.checking {
-  color: #4b5563;
+.brand {
+  font-size: 1.25rem;
+  font-weight: 700;
 }
 
-.available {
-  color: #166534;
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }
 
-.database-unavailable {
-  color: #92400e;
+nav a {
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.5rem;
+  color: #ffffff;
+  text-decoration: none;
 }
 
-.backend-unavailable {
-  color: #991b1b;
+nav a:hover,
+nav a[aria-current='page'] {
+  background: var(--accent-dark);
 }
 
+nav a[aria-current='page'] {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-left: auto;
+}
+
+.account button {
+  border-color: #ffffff;
+}
+
+header :focus-visible {
+  outline-color: #ffffff;
+}
+
+/* Login and registration */
+.login {
+  max-width: 28rem;
+  padding-top: 4rem;
+}
+
+.login .brand {
+  margin: 0;
+  font-size: 2rem;
+  color: var(--accent);
+}
+
+.login .brand + p {
+  margin: 0 0 1.5rem;
+}
+
+/* Forms and buttons */
 label {
   display: block;
   margin-top: 1rem;
+  font-weight: 600;
 }
 
 input {
   display: block;
-  box-sizing: border-box;
   width: 100%;
   margin-top: 0.25rem;
-  padding: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--field-line);
+  border-radius: 0.5rem;
   font: inherit;
+  font-weight: 400;
+  color: inherit;
+  background: var(--card);
 }
 
 button {
-  margin-top: 1rem;
   padding: 0.5rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.5rem;
   font: inherit;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--accent);
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--accent-dark);
+}
+
+button.secondary {
+  color: var(--accent);
+  background: var(--card);
+}
+
+button.secondary:hover {
+  background: var(--accent-light);
+}
+
+button.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+form button {
+  margin-top: 1.5rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
 }
 
 .hint {
   margin: 0.25rem 0 0;
-  color: #4b5563;
+  color: var(--text-light);
 }
 
+/* Messages */
 .error {
-  color: #991b1b;
+  color: var(--danger);
+}
+
+.connection {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  text-align: center;
+  color: #7c2d12;
+  background: #ffedd5;
+}
+
+dialog {
+  width: min(28rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: none;
+  border-radius: 0.75rem;
+  color: inherit;
+  background: var(--card);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
 }

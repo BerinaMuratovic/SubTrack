@@ -9,10 +9,21 @@ function LoginGuard({ loggedIn }: { loggedIn: boolean }) {
   const { status } = useAuth()
 
   if (status === 'checking') {
-    return <p>Checking your login…</p>
+    return (
+      <main>
+        <p role="status">Checking your login…</p>
+      </main>
+    )
   }
   if (status === 'unknown') {
-    return <p>Your login cannot be checked right now. Reload the page to try again.</p>
+    return (
+      <main>
+        <div className="card">
+          <p>Your login cannot be checked right now.</p>
+          <button onClick={() => window.location.reload()}>Try again</button>
+        </div>
+      </main>
+    )
   }
   if ((status !== 'logged-out') !== loggedIn) {
     return <Navigate to={loggedIn ? '/login' : '/'} replace />
