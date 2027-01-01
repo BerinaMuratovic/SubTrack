@@ -71,7 +71,7 @@ These functions need neither a database nor the current time. They receive all v
 
 **Checks:** V2
 
-## Group 3 – Categories
+## Group 3 – Categories ✅
 
 1. Add the rules for names to `schemas.py`, and refuse unknown fields.
 2. Add `services/categories.py` and `routes/categories.py` with the four endpoints.
