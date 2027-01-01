@@ -111,13 +111,53 @@ Completed during Group 8 with the actual results.
 
 | Check | Result | Date | Notes |
 |---|---|---|---|
-| V1 | Not run | | |
-| V2 | Not run | | |
-| V3 | Not run | | |
-| V4 | Not run | | |
-| V5 | Not run | | |
-| V6 | Not run | | |
-| V7 | Not run | | |
-| V8 | Not run | | |
-| V9 | Not run | | |
-| V10 | Not run | | |
+| V1 | Passed | 2027-01-01 | The order is specification, roadmap, first code. The roadmap contains exactly the changes from R47. |
+| V2 | Passed | 2027-01-01 | Its tests passed in the complete suite. No floating-point numbers were found in the calculation code. |
+| V3 | Passed | 2027-01-01 | Its tests passed in the complete suite. |
+| V4 | Passed | 2027-01-01 | Its tests passed in the complete suite. |
+| V5 | Passed | 2027-01-01 | Its tests passed in the complete suite. |
+| V6 | Passed | 2027-01-01 | Its tests passed in the complete suite. |
+| V7 | Passed | 2027-01-01 | Its tests passed in the complete suite. |
+| V8 | Passed | 2027-01-01 | The human developer ran the ten manual tests in Group 6, and all gave the expected result. The final state of `subtrack` agreed with them. |
+| V9 | Passed | 2027-01-01 | 1,026 passed, 0 failed, 0 skipped. Without PostgreSQL, 712 passed, and the 314 database tests failed with a clear message. `subtrack` stayed unchanged. The human developer could follow the README. |
+| V10 | Passed | 2027-01-01 | 28 changed files, all belonging to Phase 4. No secrets, packages, migrations or features from later phases found. The human developer confirmed the review. |
+
+### State of `subtrack` in Group 8
+
+| Table | Rows | Compared with the state before Group 6 |
+|---|---|---|
+| `users` | 5 | The three earlier users are unchanged. The manual tests added `phase4.first@example.com` and `phase4.test@example.com`. |
+| `categories` | 4 | Unchanged. The manual tests created one category and deleted it again. |
+| `subscriptions` | 8 | The six sample subscriptions are unchanged. The manual tests added Netflix and Domain to the first new account. |
+| `reminder_rules` | 3 | Unchanged |
+| `subscription_reminder_rules` | 5 | Unchanged |
+| `reminder_notifications` | 4 | Unchanged |
+| `sessions` | 0 | Empty after the final logout |
+
+The rows, fingerprints and structure were identical before and after the test runs. The revision is `0002`.
+
+### Approvals and confirmations in Group 8
+
+An approval only allowed a step to run. It does not say that the step passed.
+
+| Approved by the human developer on 2027-01-01 | Scope |
+|---|---|
+| Part A | Repository checks, read-only checks of `subtrack`, and both test runs, including stopping and restarting the database and the rebuild of `subtrack_test` |
+| Part B | Recording these results and marking Group 8 in `plan.md` |
+
+These approvals do not include pushing the branch, creating or merging the pull request, or marking Phase 4 as complete in the roadmap.
+
+The human developer also confirmed that:
+
+- They read the new README section and found it clear.
+- They have reviewed the Phase 4 changes and understand them.
+
+### Notes and limitations
+
+- The tests ran in parts: first the tests without a database in two parallel parts, then all database tests one after another. Together, the parts contain every test.
+- All runs used the additional option `-p no:cacheprovider`, so that pytest saves no cache files. It does not change which tests run.
+- No test was removed or weakened. In Group 3, the fixture `app` moved from `test_auth_requests.py` to the shared `conftest.py`.
+- The tests for `403` and `503` of the new endpoints run without PostgreSQL. The tests for `403` prove that the request never reaches the code that changes data.
+- Commit `691e70d` marks Group 4 as complete, but the new files of this group followed in `7aa4aaa`. The backend cannot start from `691e70d` alone. The current state is complete.
+- The manual tests used `phase4.first@example.com` instead of `group7.test@example.com`, because the password of the older account is no longer known.
+- The search for secrets found only invented test values and labels. Claude did not compare them with the real password, because it does not read `.env`.

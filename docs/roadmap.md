@@ -110,7 +110,7 @@ Planned work:
 - Input validation and authorization are enforced.
 - Backend tests pass.
 
-Status: In progress
+Status: ✅ Complete
 
 ---
 
@@ -282,7 +282,7 @@ Status: Not started
 | 1. Project Foundation | ✅ Complete |
 | 2. Database | ✅ Complete |
 | 3. Authentication | ✅ Complete |
-| 4. Core Backend | In progress |
+| 4. Core Backend | ✅ Complete |
 | 5. Core Frontend | Not started |
 | 6. n8n Automation | Not started |
 | 7. MCP | Not started |
