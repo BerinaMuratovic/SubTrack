@@ -2,21 +2,29 @@
 
 import re
 import unicodedata
-from typing import Annotated
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     AfterValidator,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     SecretStr,
     StringConstraints,
+    WithJsonSchema,
 )
 
 MAX_EMAIL_LENGTH = 254
 MIN_PASSWORD_LENGTH = 15
 MAX_PASSWORD_LENGTH = 128
 MAX_CATEGORY_NAME_LENGTH = 50
+MAX_SERVICE_NAME_LENGTH = 100
+MAX_NOTES_LENGTH = 2000
+FIRST_RENEWAL_DATE = date(2000, 1, 1)
+LAST_RENEWAL_DATE = date(2100, 12, 31)
 
 # The largest number that fits into an ID column.
 MAX_ID = 2**63 - 1
@@ -109,3 +117,107 @@ class CategoryChanges(StrictInput):
 class CategoryResponse(BaseModel):
     id: int
     name: str
+
+
+# At most eight digits, and at most two decimals.
+_PRICE_FORMAT = re.compile(r"[0-9]{1,8}(\.[0-9]{1,2})?")
+_DATE_FORMAT = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def _read_price(price: Any) -> Decimal:
+    """Accept only text, because a JSON number may already have been rounded."""
+    if not isinstance(price, str) or not _PRICE_FORMAT.fullmatch(price):
+        raise ValueError('The price must be text such as "12.99".')
+    return Decimal(price).quantize(Decimal("0.01"))
+
+
+def _check_date_format(value: Any) -> Any:
+    """Refuse other notations, such as a number of seconds."""
+    if value is not None and not (
+        isinstance(value, str) and _DATE_FORMAT.fullmatch(value)
+    ):
+        raise ValueError("The date must have the form YYYY-MM-DD.")
+    return value
+
+
+def _prepare_notes(notes: str) -> str | None:
+    """Allow line breaks and tabs, and treat blank notes as missing."""
+    for letter in notes:
+        if unicodedata.category(letter) == "Cc" and letter not in "\n\r\t":
+            raise ValueError("The notes contain a character that is not allowed.")
+    return notes if notes.strip() else None
+
+
+ServiceName = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=MAX_SERVICE_NAME_LENGTH
+    ),
+    AfterValidator(_check_name),
+]
+CategoryId = Annotated[int, Field(strict=True, ge=1, le=MAX_ID)]
+Price = Annotated[
+    Decimal,
+    BeforeValidator(_read_price),
+    WithJsonSchema({"type": "string", "examples": ["12.99"]}),
+]
+Currency = Literal[
+    "EUR", "USD", "GBP", "CHF", "BAM", "RSD", "SEK",
+    "NOK", "DKK", "PLN", "CZK", "HUF", "CAD", "AUD",
+]  # fmt: skip
+BillingCycle = Literal["weekly", "monthly", "quarterly", "yearly"]
+Status = Literal["active", "paused", "cancelled"]
+RenewalDate = Annotated[
+    date,
+    BeforeValidator(_check_date_format),
+    Field(ge=FIRST_RENEWAL_DATE, le=LAST_RENEWAL_DATE),
+]
+Notes = Annotated[
+    str, StringConstraints(max_length=MAX_NOTES_LENGTH), AfterValidator(_prepare_notes)
+]
+
+
+class SubscriptionInput(StrictInput):
+    """The service checks that an active subscription has a renewal date."""
+
+    service_name: ServiceName
+    category_id: CategoryId | None = None
+    price: Price
+    currency: Currency
+    billing_cycle: BillingCycle
+    renewal_date: RenewalDate | None = None
+    status: Status = "active"
+    notes: Notes | None = None
+
+
+class SubscriptionChanges(StrictInput):
+    """Every field can be missing. The default values are never used or saved.
+
+    Only the fields with "| None" can be emptied with null.
+    """
+
+    service_name: ServiceName = Field(default=None)
+    category_id: CategoryId | None = None
+    price: Price = Field(default=None)
+    currency: Currency = Field(default=None)
+    billing_cycle: BillingCycle = Field(default=None)
+    renewal_date: RenewalDate | None = None
+    status: Status = Field(default=None)
+    notes: Notes | None = None
+
+
+class SubscriptionResponse(BaseModel):
+    id: int
+    service_name: str
+    category_id: int | None
+    price: Annotated[Decimal, WithJsonSchema({"type": "string"})]
+    currency: str
+    billing_cycle: str
+    # The date that the user entered.
+    renewal_date: date | None
+    # The calculated date. It is missing unless the subscription is active.
+    next_renewal_date: date | None
+    status: str
+    notes: str | None
+    created_at: datetime
+    updated_at: datetime

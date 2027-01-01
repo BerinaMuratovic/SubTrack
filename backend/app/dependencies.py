@@ -1,5 +1,6 @@
 """Checks that endpoints use before they do their own work."""
 
+from datetime import UTC, date, datetime
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Path, Request, Response, status
@@ -49,6 +50,14 @@ CurrentUser = Annotated[Account, Depends(get_current_user)]
 
 # The ID of a record in the address of a request.
 RecordId = Annotated[int, Path(ge=1, le=MAX_ID)]
+
+
+def get_today() -> date:
+    """Return the current date in UTC. Tests replace this with a fixed date."""
+    return datetime.now(UTC).date()
+
+
+Today = Annotated[date, Depends(get_today)]
 
 
 def forbid_storing(response: Response) -> None:

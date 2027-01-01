@@ -81,7 +81,7 @@ These functions need neither a database nor the current time. They receive all v
 
 **Checks:** V3, V4, V7
 
-## Group 4 – Subscriptions
+## Group 4 – Subscriptions ✅
 
 1. Add the rules from R15 to R20 to `schemas.py`. Prices are checked as text before they become a `Decimal`. Dates are accepted only in the form `YYYY-MM-DD`.
 2. Add `services/subscriptions.py` and `routes/subscriptions.py` with the five endpoints.
@@ -90,10 +90,11 @@ These functions need neither a database nor the current time. They receive all v
 
 **Order of a change with `PATCH`, in one transaction**
 
-1. If the request contains a category, check that it belongs to the user, and protect it from being deleted until the end of the transaction.
-2. Read the user's subscription and lock it.
-3. Combine the stored and the new values, and check that an active subscription has a renewal date.
-4. Save only the sent fields.
+1. Check without a lock that the subscription belongs to the user. If not, the answer is `404`, even if the category is also wrong.
+2. If the request contains a category, check that it belongs to the user, and protect it from being deleted until the end of the transaction.
+3. Read the user's subscription and lock it. Check again that it exists, because it may have been deleted since step 1.
+4. Combine the stored and the new values, and check that an active subscription has a renewal date.
+5. Save only the sent fields.
 
 The lock prevents two simultaneous requests from creating an invalid combination, for example if one activates a subscription while the other removes its date. Locking the category first avoids a deadlock with a request that deletes this category. In a deadlock, two requests would wait for each other.
 
