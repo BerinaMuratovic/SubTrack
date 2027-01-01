@@ -78,7 +78,7 @@ No group adds a package or a migration.
 
 **Checks:** V2, V3
 
-## Group 3 – Foundation and design of the frontend
+## Group 3 – Foundation and design of the frontend ✅
 
 1. Move the shared code for requests to `api/request.ts`. Login and registration must work as before.
 2. Add `money.ts` and `dates.ts`.
