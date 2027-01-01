@@ -42,7 +42,7 @@ No group adds a package or a migration.
 
 Services receive the engine and the user's ID, like the service for accounts in Phase 3. They use the existing `database_session`, so each change is saved completely or not at all.
 
-## Group 1 – Specification and roadmap
+## Group 1 – Specification and roadmap ✅
 
 1. The human developer creates the branch `feature/phase-4-core-backend` from `main`.
 2. Create `requirements.md`, `plan.md` and `validation.md` in `docs/specs/phase-04-core-backend/`. ⏸ The human developer reviews and commits them.
@@ -50,7 +50,7 @@ Services receive the engine and the user's ID, like the service for accounts in 
 
 **Checks:** V1
 
-## Group 2 – Calculation of renewal dates and spending
+## Group 2 – Calculation of renewal dates and spending ✅
 
 These functions need neither a database nor the current time. They receive all values, including "today".
 
