@@ -98,7 +98,7 @@ This page comes first because it is small and already uses everything from Group
 
 **Checks:** V4
 
-## Group 5 – Subscriptions
+## Group 5 – Subscriptions ✅
 
 1. Add `api/subscriptions.ts` and the list.
 2. Add the details page with the buttons for the status, and both confirmations from R20.
