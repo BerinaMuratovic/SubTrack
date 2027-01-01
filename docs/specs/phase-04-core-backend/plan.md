@@ -118,7 +118,7 @@ The tests create two accounts, `phase4.first@example.com` and `phase4.test@examp
 
 **Checks:** V8
 
-## Group 7 – README
+## Group 7 – README ✅
 
 Update the current status, the project structure and the section about the API documentation, including the optional setting from R44.
 
