@@ -4,9 +4,13 @@ import Layout from './components/Layout.tsx'
 import LoginGuard from './components/LoginGuard.tsx'
 import LoginLayout from './components/LoginLayout.tsx'
 import CategoriesPage from './pages/CategoriesPage.tsx'
+import EditSubscriptionPage from './pages/EditSubscriptionPage.tsx'
 import LoginPage from './pages/LoginPage.tsx'
+import NewSubscriptionPage from './pages/NewSubscriptionPage.tsx'
 import RegisterPage from './pages/RegisterPage.tsx'
 import StartPage from './pages/StartPage.tsx'
+import SubscriptionPage from './pages/SubscriptionPage.tsx'
+import SubscriptionsPage from './pages/SubscriptionsPage.tsx'
 
 function App() {
   return (
@@ -16,6 +20,10 @@ function App() {
         <Route element={<LoginGuard loggedIn={true} />}>
           <Route element={<Layout />}>
             <Route path="/" element={<StartPage />} />
+            <Route path="/subscriptions" element={<SubscriptionsPage />} />
+            <Route path="/subscriptions/new" element={<NewSubscriptionPage />} />
+            <Route path="/subscriptions/:id" element={<SubscriptionPage />} />
+            <Route path="/subscriptions/:id/edit" element={<EditSubscriptionPage />} />
             <Route path="/categories" element={<CategoriesPage />} />
           </Route>
         </Route>

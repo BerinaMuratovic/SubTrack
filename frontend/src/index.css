@@ -69,7 +69,8 @@ dialog > :first-child {
   margin-top: 0;
 }
 
-.card > :last-child,
+/* A dialog inside a card keeps its own margins, which center it on the page. */
+.card > :last-child:not(dialog),
 dialog > :last-child {
   margin-bottom: 0;
 }
@@ -161,7 +162,9 @@ form > label:first-child {
   margin-top: 0;
 }
 
-input {
+input,
+select,
+textarea {
   display: block;
   width: 100%;
   margin-top: 0.25rem;
@@ -174,7 +177,16 @@ input {
   background: var(--card);
 }
 
-button {
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  column-gap: 1rem;
+}
+
+/* Links with the class "button" look like buttons. */
+button,
+.button {
+  display: inline-block;
   padding: 0.5rem 1rem;
   border: 1px solid var(--accent);
   border-radius: 0.5rem;
@@ -182,19 +194,23 @@ button {
   font-weight: 600;
   color: #ffffff;
   background: var(--accent);
+  text-decoration: none;
   cursor: pointer;
 }
 
-button:hover {
+button:hover,
+.button:hover {
   background: var(--accent-dark);
 }
 
-button.secondary {
+button.secondary,
+.button.secondary {
   color: var(--accent);
   background: var(--card);
 }
 
-button.secondary:hover {
+button.secondary:hover,
+.button.secondary:hover {
   background: var(--accent-light);
 }
 
@@ -220,7 +236,8 @@ form button {
   margin-top: 1.5rem;
 }
 
-/* A form on a page has its button on the left. Dialogs have them on the right. */
+/* Buttons on a page are on the left. In dialogs, they are on the right. */
+.card > .buttons,
 .card > form > .buttons {
   justify-content: flex-start;
 }
@@ -262,7 +279,84 @@ form button {
   flex: 1 1 10rem;
 }
 
+.list .main {
+  flex: 1 1 14rem;
+}
+
+/* The same width in every row, so that the prices start at the same place. */
+.list .side {
+  flex: 0 1 14rem;
+}
+
+.list .main a {
+  font-weight: 600;
+}
+
+.list .hint {
+  margin: 0;
+}
+
+/* Title of a page with a button */
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.title h1 {
+  margin: 0;
+}
+
+/* Details of a subscription: names on the left, values on the right */
+dl {
+  display: grid;
+  grid-template-columns: minmax(7rem, 12rem) 1fr;
+  gap: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+
+dt {
+  color: var(--text-light);
+}
+
+dd {
+  margin: 0;
+}
+
+/* Keep the line breaks that the user entered. */
+.notes {
+  white-space: pre-wrap;
+}
+
+.status {
+  padding: 0.125rem 0.625rem;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  color: var(--text);
+  background: #e5e7eb;
+}
+
+.status.active {
+  color: var(--accent-dark);
+  background: var(--accent-light);
+}
+
+.status.paused {
+  color: #7c2d12;
+  background: #ffedd5;
+}
+
 /* Messages */
+.notice {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--accent-light);
+}
+
 .error {
   color: var(--danger);
 }

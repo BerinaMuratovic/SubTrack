@@ -15,6 +15,11 @@ export function renameCategory(id: number, name: string): Promise<Category> {
   return request('PATCH', `/categories/${id}`, { name })
 }
 
+/** Return the name for the category_id of a subscription. */
+export function findCategoryName(categories: Category[], id: number | null): string {
+  return categories.find((category) => category.id === id)?.name ?? 'No category'
+}
+
 /** The backend keeps the subscriptions of the category. */
 export function deleteCategory(id: number): Promise<void> {
   return request('DELETE', `/categories/${id}`)

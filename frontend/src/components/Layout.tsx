@@ -1,10 +1,11 @@
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { logOut, type Account } from '../api/auth.ts'
 import { useAuth } from '../auth.tsx'
 import { useAction } from '../useAction.ts'
 
 /** The navigation at the top of every page with a login. */
 function Layout() {
+  const { pathname } = useLocation()
   const { status, setStatus } = useAuth()
   const { isRunning, error, run } = useAction()
   // LoginGuard shows these pages only to logged-in users.
@@ -25,6 +26,7 @@ function Layout() {
             <NavLink to="/" end>
               Dashboard
             </NavLink>
+            <NavLink to="/subscriptions">Subscriptions</NavLink>
             <NavLink to="/categories">Categories</NavLink>
           </nav>
           <div className="account">
@@ -41,7 +43,8 @@ function Layout() {
             {error}
           </p>
         )}
-        <Outlet />
+        {/* With another key, React starts a new page and keeps nothing of the old one. */}
+        <Outlet key={pathname} />
       </main>
     </>
   )

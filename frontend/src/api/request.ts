@@ -7,6 +7,12 @@ const FIELD_MESSAGES: Record<string, string> = {
   email: 'Enter a valid email address.',
   password: 'The password must have 15 to 128 characters.',
   name: 'Enter a name with 1 to 50 characters.',
+  service_name: 'Enter a name with 1 to 100 characters.',
+  price: 'Enter a price such as 12.99. It can have 8 digits before the point and 2 after it.',
+  renewal_date: 'Enter a renewal date from the years 2000 to 2100.',
+  notes: 'The notes can have at most 2000 characters.',
+  // The ID in the address of a page is not a number.
+  subscription_id: 'This subscription does not exist.',
 }
 
 /** An error whose message can be shown on the page. */
