@@ -221,3 +221,28 @@ class SubscriptionResponse(BaseModel):
     notes: str | None
     created_at: datetime
     updated_at: datetime
+
+
+# An amount is text in the answer, like a price.
+Amount = Annotated[Decimal, WithJsonSchema({"type": "string"})]
+
+
+class TotalResponse(BaseModel):
+    currency: str
+    monthly: Amount
+    yearly: Amount
+
+
+class CategoryTotalResponse(BaseModel):
+    # Both are null for subscriptions without a category.
+    category_id: int | None
+    category_name: str | None
+    currency: str
+    monthly: Amount
+    yearly: Amount
+
+
+class SpendingResponse(BaseModel):
+    active_subscriptions: int
+    totals: list[TotalResponse]
+    categories: list[CategoryTotalResponse]

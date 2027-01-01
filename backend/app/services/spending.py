@@ -9,6 +9,11 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
+from sqlalchemy import Engine, select
+
+from app.database import database_session
+from app.models import Category, Subscription
+
 CYCLES_PER_YEAR = {"weekly": 52, "monthly": 12, "quarterly": 4, "yearly": 1}
 MONTHS_PER_YEAR = 12
 CENT = Decimal("0.01")
@@ -50,6 +55,24 @@ class Spending:
     active_subscriptions: int
     totals: list[Total]
     categories: list[CategoryTotal]
+
+
+def read_spending(engine: Engine, user_id: int) -> Spending:
+    """Read the user's active subscriptions and calculate what they cost."""
+    with database_session(engine) as session:
+        rows = session.execute(
+            select(
+                Subscription.price,
+                Subscription.currency,
+                Subscription.billing_cycle,
+                Subscription.category_id,
+                Category.name,
+            )
+            # An outer join also keeps subscriptions without a category.
+            .outerjoin(Category, Subscription.category_id == Category.id)
+            .where(Subscription.user_id == user_id, Subscription.status == "active")
+        )
+        return calculate_spending(ActiveSubscription(*row) for row in rows)
 
 
 def calculate_spending(subscriptions: Iterable[ActiveSubscription]) -> Spending:
